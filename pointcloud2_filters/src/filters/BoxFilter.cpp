@@ -94,7 +94,10 @@ namespace erdc_pointcloud2_filters
         output_msg = input_msg;
 
         if (input_msg.data.size() == 0)
-          return 1;
+        {
+          ROS_WARN_STREAM_THROTTLE(1, "No data in pointcloud!");
+          return false;
+        }
 
         ros::WallTime beginTime = ros::WallTime::now();
 
@@ -112,11 +115,13 @@ namespace erdc_pointcloud2_filters
           else
           {
             ROS_WARN_STREAM("  Publisher is waiting for transform from " << input_msg.header.frame_id << " to " << config_.frame_id << " to become available.");
+            return false;
           }
         }
         catch (tf2::TransformException &ex) 
         {
           ROS_WARN_STREAM("  Publish Thread: " << ex.what());
+          return false;
         }
 
         // Convert to pcl

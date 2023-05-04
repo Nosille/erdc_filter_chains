@@ -1,0 +1,8 @@
+
+output_queue_size: 100
+pointcloud2_filter_chain:
+- name: flip_rings
+  type: erdc_pointcloud2_filters/FlipRings
+  params:
+    field: "ring"
+    num_rings: 64

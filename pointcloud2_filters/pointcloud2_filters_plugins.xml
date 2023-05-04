@@ -7,5 +7,12 @@
                 This is a filter that removes points from a pointcloud2 message inside of a cartesian box.
             </description>
         </class>
+        <class name="erdc_pointcloud2_filters/FlipRings" 
+               type="erdc_pointcloud2_filters::FlipRings" 
+               base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
+            <description>
+                This is a filter that reverse the ring order in a pointcloud2 message.
+            </description>
+        </class>
     </library>
 </class_libraries>
