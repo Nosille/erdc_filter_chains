@@ -1,0 +1,11 @@
+<class_libraries>
+    <library path="lib/liberdc_pointcloud2_filters">
+        <class name="erdc_pointcloud2_filters/BoxFilter" 
+               type="erdc_pointcloud2_filters::BoxFilter" 
+               base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
+            <description>
+                This is a filter that removes points from a pointcloud2 message inside of a cartesian box.
+            </description>
+        </class>
+    </library>
+</class_libraries>

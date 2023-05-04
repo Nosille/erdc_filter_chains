@@ -1,0 +1,7 @@
+<library path="lib/libpointcloud2_filters_nodelets">
+  <class name="pointcloud2_filters/scan_to_cloud_filter_chain" type="ScanToCloudFilterChainNodelet" base_class_type="nodelet::Nodelet">
+    <description>
+      Convert laser scans to pointclouds allowing to filter both as a scan and as a point cloud.
+    </description>
+  </class>
+</library>

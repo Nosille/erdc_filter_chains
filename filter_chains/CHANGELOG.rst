@@ -1,0 +1,28 @@
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Changelog for package erdc_filter_chains
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+1.0.5 (2021-07-30)
+------------------
+* Fixed typo leading to segfaults when using ChangeHeader filter.
+* Contributors: Martin Pecka
+
+1.0.4 (2021-06-24)
+------------------
+* Added ChangeHeader filter
+* Contributors: Martin Pecka
+
+1.0.3 (2021-05-20)
+------------------
+* Fixed data types of nodes.
+* Contributors: Martin Pecka
+
+1.0.2 (2021-05-20)
+------------------
+* Fix for Noetic.
+* Contributors: Martin Pecka
+
+1.0.1 (2021-05-19)
+------------------
+* Initial version.
+* Contributors: Martin Pecka

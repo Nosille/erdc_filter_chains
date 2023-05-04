@@ -1,0 +1,91 @@
+<library path="lib/liberdc_compressed_image_filter_chain_nodelet">
+  <class name="erdc_filter_chains/compressed_image_filter_chain" type="erdc_filter_chains::CompressedImageFilterChainNodelet" base_class_type="nodelet::Nodelet">
+    <description>
+      Nodelet running a CompressedImage filter chain.
+    </description>
+  </class>
+</library>
+<library path="lib/liberdc_image_filter_chain_nodelet">
+  <class name="erdc_filter_chains/image_filter_chain" type="erdc_filter_chains::ImageFilterChainNodelet" base_class_type="nodelet::Nodelet">
+    <description>
+      Nodelet running a Image filter chain.
+    </description>
+  </class>
+</library>
+<library path="lib/liberdc_imu_filter_chain_nodelet">
+  <class name="erdc_filter_chains/imu_filter_chain" type="erdc_filter_chains::ImuFilterChainNodelet" base_class_type="nodelet::Nodelet">
+    <description>
+      Nodelet running a Imu filter chain.
+    </description>
+  </class>
+</library>
+<library path="lib/liberdc_joy_filter_chain_nodelet">
+  <class name="erdc_filter_chains/joy_filter_chain" type="erdc_filter_chains::JoyFilterChainNodelet" base_class_type="nodelet::Nodelet">
+  <description>
+    Nodelet running a Joy filter chain.
+  </description>
+  </class>
+</library>
+<library path="lib/liberdc_laserscan_filter_chain_nodelet">
+  <class name="erdc_filter_chains/laserscan_filter_chain" type="erdc_filter_chains::LaserScanFilterChainNodelet" base_class_type="nodelet::Nodelet">
+  <description>
+    Nodelet running a LaserScan filter chain.
+  </description>
+  </class>
+</library>
+<library path="lib/liberdc_magneticfield_filter_chain_nodelet">
+  <class name="erdc_filter_chains/magneticfield_filter_chain" type="erdc_filter_chains::MagneticFieldFilterChainNodelet" base_class_type="nodelet::Nodelet">
+    <description>
+      Nodelet running a MagneticField filter chain.
+    </description>
+  </class>
+</library>
+<library path="lib/liberdc_multiecholaserscan_filter_chain_nodelet">
+  <class name="erdc_filter_chains/multiecholaserscan_filter_chain" type="erdc_filter_chains::MultiEchoLaserScanFilterChainNodelet" base_class_type="nodelet::Nodelet">
+    <description>
+      Nodelet running a MultiEchoLaserScan filter chain.
+    </description>
+  </class>
+</library>
+<library path="lib/liberdc_navsatfix_filter_chain_nodelet">
+  <class name="erdc_filter_chains/navsatfix_filter_chain" type="erdc_filter_chains::NavSatFixFilterChainNodelet" base_class_type="nodelet::Nodelet">
+    <description>
+      Nodelet running a NavSatFix filter chain.
+    </description>
+  </class>
+</library>
+<library path="lib/liberdc_pointcloud_filter_chain_nodelet">
+  <class name="erdc_filter_chains/pointcloud_filter_chain" type="erdc_filter_chains::PointCloudFilterChainNodelet" base_class_type="nodelet::Nodelet">
+    <description>
+      Nodelet running a PointCloud filter chain.
+    </description>
+  </class>
+</library>
+<library path="lib/liberdc_pointcloud2_filter_chain_nodelet">
+  <class name="erdc_filter_chains/pointcloud2_filter_chain" type="erdc_filter_chains::PointCloud2FilterChainNodelet" base_class_type="nodelet::Nodelet">
+    <description>
+      Nodelet running a PointCloud2 filter chain.
+    </description>
+  </class>
+</library>
+<library path="lib/liberdc_range_filter_chain_nodelet">
+  <class name="erdc_filter_chains/range_filter_chain" type="erdc_filter_chains::RangeFilterChainNodelet" base_class_type="nodelet::Nodelet">
+    <description>
+      Nodelet running a Range filter chain.
+    </description>
+  </class>
+</library>
+<library path="lib/liberdc_relativehumidity_filter_chain_nodelet">
+  <class name="erdc_filter_chains/relativehumidity_filter_chain" type="erdc_filter_chains::RelativeHumidityFilterChainNodelet" base_class_type="nodelet::Nodelet">
+    <description>
+      Nodelet running a RelativeHumidity filter chain.
+    </description>
+  </class>
+</library>
+<library path="lib/liberdc_temperature_filter_chain_nodelet">
+  <class name="erdc_filter_chains/temperature_filter_chain" type="erdc_filter_chains::TemperatureFilterChainNodelet" base_class_type="nodelet::Nodelet">
+    <description>
+      Nodelet running a Temperature filter chain.
+    </description>
+  </class>
+</library>

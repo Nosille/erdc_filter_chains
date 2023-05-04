@@ -1,0 +1,20 @@
+
+output_queue_size: 100
+laserscan_filter_chain:
+- name: box_filter
+  type: laser_filters/LaserScanBoxFilter
+  params:
+    box_frame: base_link
+    max_x: 10.0
+    max_y: 10.0
+    max_z: 10.0
+    min_x: -10.00
+    min_y: -10.00
+    min_z: -10.00
+    invert: false
+
+# This filter will subtract 25 ms from each scan timestamp, e.g. to account for transport delay.
+- name: delay
+  type: erdc_filter_chains/ChangeHeader/LaserScan
+  params:
+    stamp_relative: -0.025

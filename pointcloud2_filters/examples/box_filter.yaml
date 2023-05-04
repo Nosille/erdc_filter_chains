@@ -1,0 +1,14 @@
+
+output_queue_size: 100
+pointcloud2_filter_chain:
+- name: box_filter
+  type: erdc_pointcloud2_filters/BoxFilter
+  params:
+    frame_id: base_link
+    min_x: -10.0
+    max_x: 10.0
+    min_y: -10.0
+    max_y: 10.0
+    min_z: -10.0
+    max_z: 10.0
+    invert: true
