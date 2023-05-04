@@ -34,6 +34,7 @@ namespace erdc_pointcloud2_filters
       boost::recursive_mutex own_mutex_;
 
       std::string frame_id_;
+      ros::Publisher intermediate_pub_;
       
       // tf2
       tf2_ros::Buffer tfBuffer_;
@@ -76,6 +77,8 @@ namespace erdc_pointcloud2_filters
         getParam("min_z", config_.min_z);
         getParam("invert", config_.invert);
         dyn_server_->updateConfig(config_);
+
+        intermediate_pub_ = pnh.template advertise<sensor_msgs::PointCloud2>("output", 10);
         
         ROS_INFO("  Frame_id is: %s", config_.frame_id.c_str());
         ROS_INFO("  Box: x_min %f, x_max, %f, y_min, %f, y_max, %f, min_z %f, max_z %f", config_.min_x,
@@ -131,6 +134,9 @@ namespace erdc_pointcloud2_filters
     
         // Convert to msg
         pcl_conversions::fromPCL(*cloud_filtered, output_msg);
+
+        // publish here for debug purposes
+        if(intermediate_pub_.getNumSubscribers() > 0) intermediate_pub_.publish(output_msg);
 
         return true;
       }

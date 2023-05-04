@@ -1,7 +1,18 @@
 
 output_queue_size: 100
 laserscan_filter_chain:
-- name: box_filter
+- name: inner_box
+  type: laser_filters/LaserScanBoxFilter
+  params:
+    box_frame: base_link
+    max_x: 5.0
+    max_y: 5.0
+    max_z: 5.0
+    min_x: -5.00
+    min_y: -5.00
+    min_z: -5.00
+    invert: false
+- name: outer_box
   type: laser_filters/LaserScanBoxFilter
   params:
     box_frame: base_link
@@ -11,7 +22,7 @@ laserscan_filter_chain:
     min_x: -10.00
     min_y: -10.00
     min_z: -10.00
-    invert: false
+    invert: true
 
 # This filter will subtract 25 ms from each scan timestamp, e.g. to account for transport delay.
 - name: delay

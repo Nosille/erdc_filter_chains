@@ -1,6 +1,17 @@
 output_queue_size: 100
 pointcloud2_filter_chain:
-- name: box_filter
+- name: inner_box
+  type: erdc_pointcloud2_filters/BoxFilter
+  params:
+    frame_id: base_link
+    min_x: -5.0
+    max_x: 5.0
+    min_y: -5.0
+    max_y: 5.0
+    min_z: -5.0
+    max_z: 5.0
+    invert: true
+- name: outer_box
   type: erdc_pointcloud2_filters/BoxFilter
   params:
     frame_id: base_link
@@ -10,7 +21,7 @@ pointcloud2_filter_chain:
     max_y: 10.0
     min_z: -10.0
     max_z: 10.0
-    invert: true
+    invert: false    
 
 - name: delay
   type: erdc_filter_chains/ChangeHeader/PointCloud2
