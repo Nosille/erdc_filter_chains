@@ -28,5 +28,12 @@
                 This is a pcl filter that voxelizes a pointcloud2 message.
             </description>
         </class>
+        <class name="erdc_pointcloud2_filters/AddNormals" 
+               type="erdc_pointcloud2_filters::AddNormals" 
+               base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
+            <description>
+                This is a pcl filter that adds normals to a pointcloud2 message.
+            </description>
+        </class>        
     </library>
 </class_libraries>

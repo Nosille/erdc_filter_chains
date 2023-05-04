@@ -1,0 +1,9 @@
+
+output_queue_size: 100
+pointcloud2_filter_chain:
+- name: add_normals
+  type: erdc_pointcloud2_filters/AddNormals
+  params:
+    num_neighbors: 10
+    search_radius: 0.5
+

@@ -28,7 +28,11 @@ set(THIS_PACKAGE_ROS_DEPS
 
 find_package(catkin REQUIRED COMPONENTS ${THIS_PACKAGE_ROS_DEPS})
 find_package(Boost REQUIRED COMPONENTS system)
-include_directories(include ${catkin_INCLUDE_DIRS} ${Boost_INCLUDE_DIRS})
+find_package(PCL REQUIRED)
+find_package(OpenMP)
+include_directories(include ${catkin_INCLUDE_DIRS} ${Boost_INCLUDE_DIRS} ${PCL_INCLUDE_DIRS})
+
+add_definitions(${PCL_DEFINITIONS})
 
 ##############################################################################
 # Define package
@@ -39,6 +43,7 @@ generate_dynamic_reconfigure_options(
   cfg/BoxFilter.cfg
   cfg/StatisticalOutlierFilter.cfg
   cfg/VoxelGridFilter.cfg
+  cfg/AddNormals.cfg
 )
 
 catkin_package(
@@ -57,9 +62,10 @@ catkin_package(
     src/filters/FlipRings.cpp
     src/filters/StatisticalOutlierFilter.cpp
     src/filters/VoxelGridFilter.cpp
+    src/filters/AddNormals.cpp
   )
   add_dependencies(${PROJECT_NAME} ${catkin_EXPORTED_TARGETS})
-  target_link_libraries(${PROJECT_NAME} ${catkin_LIBRARIES})
+  target_link_libraries(${PROJECT_NAME} ${catkin_LIBRARIES} ${PCL_LIBRARIES})
   add_dependencies(${PROJECT_NAME} ${PROJECT_NAME}_gencfg)
   install(TARGETS ${PROJECT_NAME}
     ARCHIVE DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
