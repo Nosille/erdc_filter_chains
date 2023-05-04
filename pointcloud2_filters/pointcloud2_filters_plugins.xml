@@ -4,14 +4,28 @@
                type="erdc_pointcloud2_filters::BoxFilter" 
                base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
             <description>
-                This is a filter that removes points from a pointcloud2 message inside of a cartesian box.
+                This is a pcl filter that removes points from a pointcloud2 message inside of a cartesian box.
             </description>
         </class>
         <class name="erdc_pointcloud2_filters/FlipRings" 
                type="erdc_pointcloud2_filters::FlipRings" 
                base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
             <description>
-                This is a filter that reverse the ring order in a pointcloud2 message.
+                This is a filter that reverses the ring order in a pointcloud2 message.
+            </description>
+        </class>
+        <class name="erdc_pointcloud2_filters/StatisticalOutlierFilter" 
+               type="erdc_pointcloud2_filters::StatisticalOutlierFilter" 
+               base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
+            <description>
+                This is a pcl filter that removes outliers in a pointcloud2 message.
+            </description>
+        </class>
+        <class name="erdc_pointcloud2_filters/VoxelGridFilter" 
+               type="erdc_pointcloud2_filters::VoxelGridFilter" 
+               base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
+            <description>
+                This is a pcl filter that voxelizes a pointcloud2 message.
             </description>
         </class>
     </library>

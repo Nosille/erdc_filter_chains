@@ -37,6 +37,8 @@ include_directories(include ${catkin_INCLUDE_DIRS} ${Boost_INCLUDE_DIRS})
 # dynamic reconfigure
 generate_dynamic_reconfigure_options(
   cfg/BoxFilter.cfg
+  cfg/StatisticalOutlierFilter.cfg
+  cfg/VoxelGridFilter.cfg
 )
 
 catkin_package(
@@ -50,12 +52,11 @@ catkin_package(
 # Build
 ##############################################################################
 
-# add_library(pointcloud_filters src/pointcloud_filters.cpp)
-# target_link_libraries(pointcloud_filters ${catkin_LIBRARIES})
-
   add_library(${PROJECT_NAME}
     src/filters/BoxFilter.cpp
     src/filters/FlipRings.cpp
+    src/filters/StatisticalOutlierFilter.cpp
+    src/filters/VoxelGridFilter.cpp
   )
   add_dependencies(${PROJECT_NAME} ${catkin_EXPORTED_TARGETS})
   target_link_libraries(${PROJECT_NAME} ${catkin_LIBRARIES})
@@ -65,40 +66,6 @@ catkin_package(
     LIBRARY DESTINATION ${CATKIN_PACKAGE_LIB_DESTINATION}
     RUNTIME DESTINATION ${CATKIN_GLOBAL_BIN_DESTINATION}
   )
-
-# add_executable(cloud_to_cloud_filter_chain src/cloud_to_cloud_filter_chain.cpp)
-# target_link_libraries(cloud_to_cloud_filter_chain ${catkin_LIBRARIES} ${Boost_LIBRARIES})
-
-# add_library(${PROJECT_NAME}_nodelets
-#   src/cloud_to_cloud_filter_chain.cpp)
-# target_link_libraries(${PROJECT_NAME}_nodelets ${catkin_LIBRARIES} ${Boost_LIBRARIES})
-# target_compile_definitions(${PROJECT_NAME}_nodelets PRIVATE BUILDING_NODELET=1)
-
-
-# if (CATKIN_ENABLE_TESTING)
-#   if (CATKIN_ENABLE_PERFORMANCE_TESTING)
-#     message(STATUS "Enabling performance tests")
-#     add_definitions(-DENABLE_PERFORMANCE)
-#   else()
-#     message(STATUS "Disabled performance tests")
-#   endif()
-
-#   find_package(rostest)
-
-#   add_rostest_gtest(test_cloud_filter_chain test/test_cloud_filter_chain.launch test/test_cloud_filter_chain.cpp)
-#   target_link_libraries(test_cloud_filter_chain pointcloud2_filters ${catkin_LIBRARIES})
-#   add_rostest(test/test_polygon_filter.launch)
-#   add_rostest(test/test_speckle_filter.launch)
-
-#   catkin_add_gtest(test_shadow_detector test/test_shadow_detector.cpp)
-#   target_link_libraries(test_shadow_detector pointcloud2_filters ${catkin_LIBRARIES} ${rostest_LIBRARIES})
-
-#   catkin_add_gtest(test_speckle_filter test/test_speckle_filter.cpp)
-#   target_link_libraries(test_speckle_filter pointcloud2_filters ${catkin_LIBRARIES} ${rostest_LIBRARIES})
-
-#   catkin_add_gtest(test_cloud_shadows_filter test/test_cloud_shadows_filter.cpp)
-#   target_link_libraries(test_cloud_shadows_filter pointcloud2_filters ${catkin_LIBRARIES} ${rostest_LIBRARIES})
-# endif()
 
 ##############################################################################
 # Install
@@ -117,6 +84,5 @@ install(TARGETS ${PROJECT_NAME}
 #   DESTINATION ${CATKIN_PACKAGE_INCLUDE_DESTINATION})
 
 install(FILES pointcloud2_filters_plugins.xml 
-#  nodelets.xml
    DESTINATION ${CATKIN_PACKAGE_SHARE_DESTINATION}
 )
