@@ -116,7 +116,6 @@ namespace erdc_pointcloud2_filters
           ne.setInputCloud(cloud_gpu);
           ne.setRadiusSearch(config_.search_radius, config_.num_neighbors);
           ne.compute(normals_gpu);
-          ne.
 
           // download normals to cpu
           std::vector<pcl::PointXYZ> download;
@@ -154,7 +153,6 @@ namespace erdc_pointcloud2_filters
             
           // Compute the features
           ne.compute(*normals);
-          ne.
         #else
           #warning "Using neither _PCL_GPU_FEATURES_ or _OPENMP for normal estimation"
 

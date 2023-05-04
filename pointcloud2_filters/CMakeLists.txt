@@ -44,6 +44,7 @@ generate_dynamic_reconfigure_options(
   cfg/StatisticalOutlierFilter.cfg
   cfg/VoxelGridFilter.cfg
   cfg/AddNormals.cfg
+  cfg/Deskew.cfg
 )
 
 catkin_package(
@@ -63,6 +64,7 @@ catkin_package(
     src/filters/StatisticalOutlierFilter.cpp
     src/filters/VoxelGridFilter.cpp
     src/filters/AddNormals.cpp
+    src/filters/Deskew.cpp
   )
   add_dependencies(${PROJECT_NAME} ${catkin_EXPORTED_TARGETS})
   target_link_libraries(${PROJECT_NAME} ${catkin_LIBRARIES} ${PCL_LIBRARIES})
