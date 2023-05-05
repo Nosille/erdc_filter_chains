@@ -10,7 +10,7 @@
 #include <tf2_geometry_msgs/tf2_geometry_msgs.h>
 
 #include <dynamic_reconfigure/server.h>
-#include <erdc_pointcloud2_filters/DeskewConfig.h>
+#include <erdc_pointcloud2_filters/DeskewTFConfig.h>
 
 #include <geometry_msgs/Point.h>
 #include <sensor_msgs/PointCloud2.h>
@@ -27,7 +27,7 @@
 
 namespace erdc_pointcloud2_filters
 {
-  class Deskew : public filters::FilterBase<sensor_msgs::PointCloud2>
+  class DeskewTF : public filters::FilterBase<sensor_msgs::PointCloud2>
   {
     protected:
 
@@ -41,29 +41,29 @@ namespace erdc_pointcloud2_filters
       tf2_ros::TransformListener tfListener_;
 
       // dynamic reconfigure
-      DeskewConfig config_;
-      std::shared_ptr<dynamic_reconfigure::Server<DeskewConfig>> dyn_server_;
+      DeskewTFConfig config_;
+      std::shared_ptr<dynamic_reconfigure::Server<DeskewTFConfig>> dyn_server_;
 
-      void reconfigureCB(DeskewConfig& config, uint32_t level)
+      void reconfigureCB(DeskewTFConfig& config, uint32_t level)
       {
         config_ = config;
       };
     
     public:
-      Deskew()
+      DeskewTF()
       : tfBuffer_()
       , tfListener_(tfBuffer_)
       {
-        DeskewConfig config_ = DeskewConfig::__getDefault__();
+        DeskewTFConfig config_ = DeskewTFConfig::__getDefault__();
       }
 
       bool configure()
       {
-        ROS_INFO("Pointcloud2Deskew started");
+        ROS_INFO("Pointcloud2DeskewTF started");
 
         ros::NodeHandle pnh("~" + getName());
-        dyn_server_.reset(new dynamic_reconfigure::Server<DeskewConfig>(own_mutex_, pnh));
-        dynamic_reconfigure::Server<DeskewConfig>::CallbackType f;
+        dyn_server_.reset(new dynamic_reconfigure::Server<DeskewTFConfig>(own_mutex_, pnh));
+        dynamic_reconfigure::Server<DeskewTFConfig>::CallbackType f;
         f = [this](auto& config, auto level){ reconfigureCB(config, level); };
         dyn_server_->setCallback(f);
 
@@ -106,22 +106,22 @@ namespace erdc_pointcloud2_filters
             sensor_msgs::PointCloud2Iterator<float> it_y(output_msg, "y");
             sensor_msgs::PointCloud2Iterator<float> it_z(output_msg, "z");
             sensor_msgs::PointCloud2Iterator<uint32_t> it_t(output_msg, config_.field);
+
             // transform to static frame at time for each point
-            for (; it_x != it_x.end() && it_y != it_y.end() && it_z != it_z.end(); ++it_x, ++it_y, ++it_z)
+            for (; it_x != it_x.end() && it_y != it_y.end() && it_z != it_z.end(); ++it_x, ++it_y, ++it_z, ++it_t)
             {
               geometry_msgs::PointStamped pt_original, pt_transformed;
               pt_original.point.x = *it_x;
               pt_original.point.y = *it_y;
               pt_original.point.z = *it_z;
               
-              double time = *it_t;
-              // ROS_INFO_STREAM("  time: " << time);
+              uint32_t time = *it_t;
               ros::Duration timeshift = ros::Duration(0.0, config_.conversion * time);
               ros::Time timestamp = input_msg.header.stamp + timeshift;
               pt_original.header.stamp = timestamp;
 
               geometry_msgs::TransformStamped transform;
-              transform = tfBuffer_.lookupTransform(config_.frame_id, input_msg.header.frame_id, timestamp);
+              transform = tfBuffer_.lookupTransform(config_.frame_id, input_msg.header.frame_id, timestamp, ros::Duration(config_.wait_for_tf_delay)); // Yes I know that including a wait time in this call effectively calls cantransform again, but it is necessary because individual points have a later timestamp than the header.
                             
               tf2::doTransform(pt_original, pt_transformed, transform);
 
@@ -138,13 +138,13 @@ namespace erdc_pointcloud2_filters
           }
           else
           {
-            ROS_WARN_STREAM("  Publisher is waiting for transform from " << input_msg.header.frame_id << " to " << config_.frame_id << " to become available.");
+            ROS_WARN_STREAM("  Filter is waiting for transform from " << input_msg.header.frame_id << " to " << config_.frame_id << " to become available.");
             return false;
           }
         }
         catch (tf2::TransformException &ex) 
         {
-          ROS_WARN_STREAM("  Publish Thread: " << ex.what());
+          ROS_WARN_STREAM("  Filter Thread: " << ex.what());
           return false;
         }
 
@@ -158,4 +158,4 @@ namespace erdc_pointcloud2_filters
 
 }
 
-PLUGINLIB_EXPORT_CLASS(erdc_pointcloud2_filters::Deskew, filters::FilterBase<sensor_msgs::PointCloud2>)
+PLUGINLIB_EXPORT_CLASS(erdc_pointcloud2_filters::DeskewTF, filters::FilterBase<sensor_msgs::PointCloud2>)

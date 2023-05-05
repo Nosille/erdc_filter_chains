@@ -2,6 +2,6 @@
     <node pkg="erdc_filter_chains" type="pointcloud2" output="screen" name="pointcloud2_filter">
         <remap from="~input" to="/lidar/cloud0/points" />
         <remap from="~output" to="/lidar/cloud0/points_filtered" />
-        <rosparam command="load" file="$(dirname)/deskew.yaml" />
+        <rosparam command="load" file="$(dirname)/deskew_tf.yaml" />
     </node>
 </launch>

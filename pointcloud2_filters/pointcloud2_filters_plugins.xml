@@ -35,8 +35,8 @@
                 This is a pcl filter that adds normals to a pointcloud2 message.
             </description>
         </class>  
-                <class name="erdc_pointcloud2_filters/Deskew" 
-               type="erdc_pointcloud2_filters::Deskew" 
+        <class name="erdc_pointcloud2_filters/DeskewTF" 
+               type="erdc_pointcloud2_filters::DeskewTF" 
                base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
             <description>
                 This deskews pointcloud2 message using the header stamp and a field containing the timeshift for each point.
