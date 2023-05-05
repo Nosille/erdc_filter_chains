@@ -6,6 +6,9 @@
 #include <tf2_ros/message_filter.h>
 #include <tf2_eigen/tf2_eigen.h>
 
+#include <tf2/LinearMath/Vector3.h>
+#include <tf2/LinearMath/Quaternion.h>
+
 #include <tf2_sensor_msgs/tf2_sensor_msgs.h>
 #include <tf2_geometry_msgs/tf2_geometry_msgs.h>
 
@@ -70,6 +73,7 @@ namespace erdc_pointcloud2_filters
         getParam("frame_id", config_.frame_id);
         getParam("field", config_.field);
         getParam("conversion", config_.conversion);
+        getParam("frequency", config_.frequency);
         getParam("wait_for_tf_delay", config_.wait_for_tf_delay);
         dyn_server_->updateConfig(config_);
 
@@ -98,9 +102,15 @@ namespace erdc_pointcloud2_filters
 
         //transform
         try
-        {
-          if(tfBuffer_.canTransform(config_.frame_id, input_msg.header.frame_id, input_msg.header.stamp, ros::Duration(config_.wait_for_tf_delay)))
+        { 
+          ros::Time startTime = input_msg.header.stamp;
+          ros::Time endTime = input_msg.header.stamp + ros::Duration(1 / config_.frequency);
+          if(tfBuffer_.canTransform(config_.frame_id, input_msg.header.frame_id, endTime, ros::Duration(config_.wait_for_tf_delay)))
           {
+            geometry_msgs::TransformStamped startTransform, endTransform;
+            startTransform = tfBuffer_.lookupTransform(config_.frame_id, input_msg.header.frame_id, startTime);
+            endTransform = tfBuffer_.lookupTransform(config_.frame_id, input_msg.header.frame_id, endTime);
+
             // setup iterators
             sensor_msgs::PointCloud2Iterator<float> it_x(output_msg, "x");
             sensor_msgs::PointCloud2Iterator<float> it_y(output_msg, "y");
@@ -121,8 +131,7 @@ namespace erdc_pointcloud2_filters
               pt_original.header.stamp = timestamp;
 
               geometry_msgs::TransformStamped transform;
-              transform = tfBuffer_.lookupTransform(config_.frame_id, input_msg.header.frame_id, timestamp, ros::Duration(config_.wait_for_tf_delay)); // Yes I know that including a wait time in this call effectively calls cantransform again, but it is necessary because individual points have a later timestamp than the header.
-                            
+              transform = interpolateTransform(startTransform, endTransform, timestamp);
               tf2::doTransform(pt_original, pt_transformed, transform);
 
               *it_x = pt_transformed.point.x;
@@ -151,7 +160,44 @@ namespace erdc_pointcloud2_filters
         // publish here for debug purposes
         if(intermediate_pub_.getNumSubscribers() > 0) intermediate_pub_.publish(output_msg);
 
+        ros::WallTime endTime = ros::WallTime::now();
+        ros::WallDuration timer = beginTime - endTime;
+        ROS_DEBUG_STREAM(getName() << " timer: " << timer);
+
         return true;
+      }
+
+      geometry_msgs::TransformStamped interpolateTransform(const geometry_msgs::TransformStamped &one, const geometry_msgs::TransformStamped &two, const ros::Time time)
+      {
+        geometry_msgs::TransformStamped output;
+        
+        if( two.header.stamp == one.header.stamp )
+        {
+          output = two;
+          return output;
+        }
+        //Calculate the ratio
+        tf2Scalar ratio = (time - one.header.stamp).toSec() / (two.header.stamp - one.header.stamp).toSec();
+
+        //Interpolate translation
+        tf2::Vector3 translation, translation1, translation2;
+        tf2::convert(one.transform.translation, translation1);
+        tf2::convert(two.transform.translation, translation2);
+        translation.setInterpolate3(translation1, translation2, ratio);
+        tf2::convert(translation, output.transform.translation);
+
+        //Interpolate rotation
+        tf2::Quaternion rotation, rotation1, rotation2;
+        tf2::convert(one.transform.rotation, rotation1);
+        tf2::convert(two.transform.rotation, rotation2);
+        rotation = tf2::slerp(rotation1, rotation2, ratio);
+        tf2::convert(rotation, output.transform.rotation);
+
+        output.header.stamp = time;
+        output.header.frame_id = one.header.frame_id;
+        output.child_frame_id = one.child_frame_id;
+
+        return output;
       }
 
   };
