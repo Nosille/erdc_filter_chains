@@ -1,0 +1,9 @@
+
+output_queue_size: 100
+pointcloud2_filter_chain:
+- name: radius_filter
+  type: erdc_pointcloud2_filters/RadiusFilter
+  params:
+    frame_id: base_link
+    radius: 10.0
+    invert: true

@@ -83,6 +83,7 @@ namespace erdc_pointcloud2_filters
         ROS_INFO("  Frame_id is: %s", config_.frame_id.c_str());
         ROS_INFO("  Box: x_min %f, x_max, %f, y_min, %f, y_max, %f, min_z %f, max_z %f", config_.min_x,
         config_.max_x, config_.min_y, config_.max_y, config_.min_z, config_.max_z);
+        ROS_INFO("  Invert: %s", (config_.invert ? "true" : "false"));
 
         return true;
       }

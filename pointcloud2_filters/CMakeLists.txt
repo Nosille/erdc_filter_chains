@@ -45,6 +45,7 @@ generate_dynamic_reconfigure_options(
   cfg/VoxelGridFilter.cfg
   cfg/AddNormals.cfg
   cfg/DeskewTF.cfg
+  cfg/RadiusFilter.cfg
 )
 
 catkin_package(
@@ -65,6 +66,7 @@ catkin_package(
     src/filters/VoxelGridFilter.cpp
     src/filters/AddNormals.cpp
     src/filters/DeskewTF.cpp
+    src/filters/RadiusFilter.cpp
   )
   add_dependencies(${PROJECT_NAME} ${catkin_EXPORTED_TARGETS})
   target_link_libraries(${PROJECT_NAME} ${catkin_LIBRARIES} ${PCL_LIBRARIES})
