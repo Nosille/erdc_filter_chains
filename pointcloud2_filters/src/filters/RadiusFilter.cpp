@@ -34,7 +34,6 @@ namespace erdc_pointcloud2_filters
 
       boost::recursive_mutex own_mutex_;
 
-      std::string frame_id_;
       ros::Publisher intermediate_pub_;
       
       // tf2
@@ -124,10 +123,11 @@ namespace erdc_pointcloud2_filters
         pcl::PCLPointCloud2::Ptr cloud(new pcl::PCLPointCloud2);
         pcl_conversions::toPCL(*msg_transformed, *cloud);
 
-        // filter
+        // Convert to pointxyz
         pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_xyz(new pcl::PointCloud<pcl::PointXYZ>);
         pcl::fromPCLPointCloud2(*cloud, *cloud_xyz);
-        
+
+        // filter        
         pcl::KdTreeFLANN<pcl::PointXYZ> kdtree;
         kdtree.setInputCloud(cloud_xyz);
         pcl::PointXYZ search_point;

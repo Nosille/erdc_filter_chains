@@ -36,7 +36,6 @@ namespace erdc_pointcloud2_filters
 
       boost::recursive_mutex own_mutex_;
 
-      std::string frame_id_;
       ros::Publisher intermediate_pub_;
       
       // tf2
