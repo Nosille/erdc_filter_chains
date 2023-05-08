@@ -34,6 +34,19 @@ include_directories(include ${catkin_INCLUDE_DIRS} ${Boost_INCLUDE_DIRS} ${PCL_I
 
 add_definitions(${PCL_DEFINITIONS})
 
+## System dependencies are found with CMake's conventions
+find_package(PkgConfig REQUIRED)
+
+pkg_check_modules(TBB "tbb")
+if (TBB_FOUND)
+  add_definitions(
+    ${TBB_CFLAGS}
+    ${TBB_CFLAGS_OTHER}
+  )
+else()
+  message([FATAL_ERROR] "tbb module not found")
+endif ()
+
 ##############################################################################
 # Define package
 ##############################################################################
@@ -46,6 +59,7 @@ generate_dynamic_reconfigure_options(
   cfg/AddNormals.cfg
   cfg/DeskewTF.cfg
   cfg/RadiusFilter.cfg
+  cfg/MathExpression.cfg
 )
 
 catkin_package(
@@ -67,6 +81,7 @@ catkin_package(
     src/filters/AddNormals.cpp
     src/filters/DeskewTF.cpp
     src/filters/RadiusFilter.cpp
+    src/filters/MathExpression.cpp
   )
   add_dependencies(${PROJECT_NAME} ${catkin_EXPORTED_TARGETS})
   target_link_libraries(${PROJECT_NAME} ${catkin_LIBRARIES} ${PCL_LIBRARIES})

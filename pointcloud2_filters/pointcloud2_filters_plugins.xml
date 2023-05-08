@@ -48,6 +48,13 @@
             <description>
                 This is a filter that removes points from a pointcloud2 message inside of a sphere.
             </description>
+        </class>
+        <class name="erdc_pointcloud2_filters/MathExpression" 
+               type="erdc_pointcloud2_filters::MathExpression" 
+               base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
+            <description>
+                Parse and evaluate a mathematical matrix expression with fields of a pointcloud2.
+            </description>
         </class>        
     </library>
 </class_libraries>

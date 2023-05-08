@@ -1,0 +1,10 @@
+
+output_queue_size: 100
+pointcloud2_filter_chain:
+- name: math_expression
+  type: erdc_pointcloud2_filters/MathExpression
+  params:
+    frame_id: sensor_fusion_focal
+    expression: "2.0 * z"
+    output_field: "doublez"
+
