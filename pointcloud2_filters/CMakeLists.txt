@@ -53,6 +53,7 @@ endif ()
 
 # dynamic reconfigure
 generate_dynamic_reconfigure_options(
+  cfg/Transform.cfg  
   cfg/BoxFilter.cfg
   cfg/StatisticalOutlierFilter.cfg
   cfg/VoxelGridFilter.cfg
@@ -74,6 +75,7 @@ catkin_package(
 ##############################################################################
 
   add_library(${PROJECT_NAME}
+    src/filters/Transform.cpp  
     src/filters/BoxFilter.cpp
     src/filters/FlipRings.cpp
     src/filters/StatisticalOutlierFilter.cpp

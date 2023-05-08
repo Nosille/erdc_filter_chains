@@ -76,11 +76,10 @@ namespace erdc_pointcloud2_filters
         const sensor_msgs::PointCloud2& input_msg,
         sensor_msgs::PointCloud2& output_msg)
       {
-        output_msg = input_msg;
-
         if (input_msg.data.size() == 0)
         {
           ROS_WARN_STREAM_THROTTLE(1, "No data in pointcloud!");
+          output_msg = input_msg;
           return false;
         }
 
@@ -102,6 +101,11 @@ namespace erdc_pointcloud2_filters
 
         // publish here for debug purposes
         if(intermediate_pub_.getNumSubscribers() > 0) intermediate_pub_.publish(output_msg);
+
+        // Check timer
+        ros::WallTime endTime = ros::WallTime::now();
+        ros::WallDuration timer = beginTime - endTime;
+        ROS_DEBUG_STREAM(getName() << " timer: " << timer);
 
         return true;
       }

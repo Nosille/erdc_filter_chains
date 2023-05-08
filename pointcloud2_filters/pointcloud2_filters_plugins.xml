@@ -1,5 +1,12 @@
 <class_libraries>
     <library path="lib/liberdc_pointcloud2_filters">
+        <class name="erdc_pointcloud2_filters/Transform" 
+               type="erdc_pointcloud2_filters::Transform" 
+               base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
+            <description>
+                This filter transforms pointclouds to a user selected frame.
+            </description>
+        </class>
         <class name="erdc_pointcloud2_filters/BoxFilter" 
                type="erdc_pointcloud2_filters::BoxFilter" 
                base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">

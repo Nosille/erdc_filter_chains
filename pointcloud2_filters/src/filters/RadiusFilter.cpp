@@ -76,6 +76,7 @@ namespace erdc_pointcloud2_filters
         intermediate_pub_ = pnh.template advertise<sensor_msgs::PointCloud2>("output", 10);
         
         ROS_INFO("  Frame_id is: %s", config_.frame_id.c_str());
+        ROS_INFO("  wait for tf delay: %f", config_.wait_for_tf_delay);
         ROS_INFO("  Radius: %f", config_.radius);
         ROS_INFO("  Invert: %s", (config_.invert ? "true" : "false"));
 
@@ -86,42 +87,49 @@ namespace erdc_pointcloud2_filters
         const sensor_msgs::PointCloud2& input_msg,
         sensor_msgs::PointCloud2& output_msg)
       {
-        output_msg = input_msg;
-
         if (input_msg.data.size() == 0)
         {
           ROS_WARN_STREAM_THROTTLE(1, "No data in pointcloud!");
+          output_msg = input_msg;
           return false;
         }
 
         ros::WallTime beginTime = ros::WallTime::now();
 
         //transform
-        geometry_msgs::TransformStamped transform;
-        sensor_msgs::PointCloud2::Ptr msg_transformed(new sensor_msgs::PointCloud2);
-        try
+        if(config_.frame_id != "" && config_.frame_id != input_msg.header.frame_id)
         {
-          if(tfBuffer_.canTransform(config_.frame_id, input_msg.header.frame_id, input_msg.header.stamp, ros::Duration(config_.wait_for_tf_delay)))
+          geometry_msgs::TransformStamped transform;
+          try
           {
-            transform = tfBuffer_.lookupTransform(config_.frame_id, input_msg.header.frame_id, input_msg.header.stamp);
-            
-            tf2::doTransform(input_msg, *msg_transformed, transform);
+            if(tfBuffer_.canTransform(config_.frame_id, input_msg.header.frame_id, input_msg.header.stamp, ros::Duration(config_.wait_for_tf_delay)))
+            {
+              transform = tfBuffer_.lookupTransform(config_.frame_id, input_msg.header.frame_id, input_msg.header.stamp);
+              
+              tf2::doTransform(input_msg, output_msg, transform);
+            }
+            else
+            {
+              ROS_WARN_STREAM("  Publisher is waiting for transform from " << input_msg.header.frame_id << " to " << config_.frame_id << " to become available.");
+              output_msg = input_msg;
+              return false;
+            }
           }
-          else
+          catch (tf2::TransformException &ex) 
           {
-            ROS_WARN_STREAM("  Publisher is waiting for transform from " << input_msg.header.frame_id << " to " << config_.frame_id << " to become available.");
+            ROS_WARN_STREAM("  Publish Thread: " << ex.what());
+            output_msg = input_msg;
             return false;
           }
         }
-        catch (tf2::TransformException &ex) 
+        else
         {
-          ROS_WARN_STREAM("  Publish Thread: " << ex.what());
-          return false;
+          output_msg = input_msg;
         }
 
         // Convert to pcl
         pcl::PCLPointCloud2::Ptr cloud(new pcl::PCLPointCloud2);
-        pcl_conversions::toPCL(*msg_transformed, *cloud);
+        pcl_conversions::toPCL(output_msg, *cloud);
 
         // Convert to pointxyz
         pcl::PointCloud<pcl::PointXYZ>::Ptr cloud_xyz(new pcl::PointCloud<pcl::PointXYZ>);
@@ -155,6 +163,7 @@ namespace erdc_pointcloud2_filters
         else 
         {
           if (inlier_count == 0) ROS_WARN_STREAM_THROTTLE(10, "Zero points. Range Filter might be too extreme for lidar: " << cloud->header.frame_id);
+          output_msg = input_msg;
           return false;
         }
     
@@ -163,6 +172,11 @@ namespace erdc_pointcloud2_filters
 
         // publish here for debug purposes
         if(intermediate_pub_.getNumSubscribers() > 0) intermediate_pub_.publish(output_msg);
+
+        // Check timer
+        ros::WallTime endTime = ros::WallTime::now();
+        ros::WallDuration timer = beginTime - endTime;
+        ROS_DEBUG_STREAM(getName() << " timer: " << timer);
 
         return true;
       }
