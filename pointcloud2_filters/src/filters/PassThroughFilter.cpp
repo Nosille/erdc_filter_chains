@@ -71,22 +71,23 @@ namespace erdc_pointcloud2_filters
         
         if (!getParam("field", config_.field))
         {
-          ROS_ERROR("PassThroughFilter did not find parameter 'field'.");
+          ROS_ERROR("  PassThroughFilter did not find parameter 'field'.");
           return false;
         }
         
         if (!getParam("min", config_.min))
         {
-          ROS_ERROR("PassThroughFilter did not find parameter 'min'.");
+          ROS_ERROR("  PassThroughFilter did not find parameter 'min'.");
           return false;
         }
 
         if (!getParam("max", config_.max))
         {
-          ROS_ERROR("PassThroughFilter did not find parameter 'max'.");
+          ROS_ERROR("  PassThroughFilter did not find parameter 'max'.");
           return false;
         }
 
+        getParam("keep_organized", config_.keep_organized);
         getParam("invert", config_.invert);
         dyn_server_->updateConfig(config_);
 
@@ -94,7 +95,9 @@ namespace erdc_pointcloud2_filters
         
         ROS_INFO("  Frame_id is: %s", config_.frame_id.c_str());
         ROS_INFO("  wait for tf delay: %f", config_.wait_for_tf_delay);
-        ROS_INFO("  Range: min %f, max, %f", config_.min, config_.max);
+        ROS_INFO("  Field is: %s", config_.field.c_str());
+        ROS_INFO("  Range: min %f, max %f", config_.min, config_.max);
+        ROS_INFO("  Keep Organized: %s", (config_.keep_organized ? "true" : "false"));
         ROS_INFO("  Invert: %s", (config_.invert ? "true" : "false"));
 
         return true;
@@ -151,8 +154,9 @@ namespace erdc_pointcloud2_filters
 
         // filter
         pcl::PCLPointCloud2::Ptr cloud_filtered(new pcl::PCLPointCloud2);
-        pcl::PassThrough <pcl::PCLPointCloud2> PassThroughFilter;
+        pcl::PassThrough<pcl::PCLPointCloud2> PassThroughFilter;
         PassThroughFilter.setInputCloud(cloud);
+        PassThroughFilter.setKeepOrganized(config_.keep_organized);
         PassThroughFilter.setFilterFieldName(config_.field);
         PassThroughFilter.setFilterLimits(config_.min, config_.max);
         PassThroughFilter.setNegative(config_.invert);

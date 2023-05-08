@@ -8,4 +8,5 @@ pointcloud2_filter_chain:
     field: "z"
     min: -1.0
     max: 1.0
+    keep_organized: false
     invert: false

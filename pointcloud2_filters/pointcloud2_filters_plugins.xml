@@ -14,6 +14,13 @@
                 This is a pcl filter that removes points based on a min and max value.
             </description>
         </class>
+        <class name="erdc_pointcloud2_filters/PassThroughFilterArray" 
+               type="erdc_pointcloud2_filters::PassThroughFilterArray" 
+               base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
+            <description>
+                This is a pcl filter that removes points based on an array of min and max values.
+            </description>
+        </class>        
         <class name="erdc_pointcloud2_filters/BoxFilter" 
                type="erdc_pointcloud2_filters::BoxFilter" 
                base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">

@@ -91,13 +91,13 @@ namespace erdc_pointcloud2_filters
         
         if (!getParam(std::string("expression"), config_.expression)) 
         {
-          ROS_ERROR("MathExpression did not find parameter 'expression'.");
+          ROS_ERROR("  MathExpression did not find parameter 'expression'.");
           return false;
         }
 
         if (!getParam("output_field", config_.output_field)) 
         {
-          ROS_ERROR("MathExpression did not find parameter 'output_field'.");
+          ROS_ERROR("  MathExpression did not find parameter 'output_field'.");
           return false;
         }
        
