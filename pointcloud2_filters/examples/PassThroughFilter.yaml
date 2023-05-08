@@ -1,0 +1,11 @@
+
+output_queue_size: 100
+pointcloud2_filter_chain:
+- name: pass_through_filter
+  type: erdc_pointcloud2_filters/PassThroughFilter
+  params:
+    frame_id: ""
+    field: "z"
+    min: -1.0
+    max: 1.0
+    invert: false
