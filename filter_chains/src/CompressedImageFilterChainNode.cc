@@ -32,5 +32,5 @@
 
 int main(int argc, char** argv)
 {
-  erdc_filter_chains::spinFilterChain<sensor_msgs::CompressedImage>("image_filter_chain", argc, argv);
+  erdc_filter_chains::spinFilterChain<sensor_msgs::CompressedImage>("compressed_image_filter_chain", argc, argv);
 }

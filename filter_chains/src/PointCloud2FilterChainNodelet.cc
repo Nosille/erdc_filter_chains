@@ -31,4 +31,4 @@
 
 #include <erdc_filter_chains/FilterChainNodelet.h>
 
-DECLARE_SENSOR_FILTER(PointCloud2, "cloud")  // NOLINT(cert-err58-cpp)
+DECLARE_SENSOR_FILTER(PointCloud2, "pointcloud2")  // NOLINT(cert-err58-cpp)

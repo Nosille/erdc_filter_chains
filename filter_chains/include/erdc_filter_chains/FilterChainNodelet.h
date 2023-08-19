@@ -38,38 +38,42 @@
 namespace erdc_filter_chains
 {
 
-template <typename T>
-class FilterChainNodelet : public nodelet::Nodelet, public FilterChainBase<T>
+template<typename T, typename Base = erdc_filter_chains::FilterChainBase<T>>
+class FilterChainNodelet : public nodelet::Nodelet, public Base
 {
-  protected: std::string filterChainNamespace;
+protected:
+  std::string filterChainNamespace;
 
-  public: explicit FilterChainNodelet(std::string filterChainNamespace) :
-    nodelet::Nodelet(),
-    FilterChainBase<T>(),
-    filterChainNamespace(std::move(filterChainNamespace))
+public:
+  explicit FilterChainNodelet(std::string filterChainNamespace) :
+      nodelet::Nodelet(), Base(), filterChainNamespace(std::move(filterChainNamespace))
   {
   }
 
   ~FilterChainNodelet() override = default;
 
-  protected: void onInit() override
+protected:
+  void onInit() override
   {
     this->initFilters(
       this->filterChainNamespace, this->getPrivateNodeHandle(), this->getPrivateNodeHandle(), true,
       this->getPrivateNodeHandle().param("input_queue_size", 10),
-      this->getPrivateNodeHandle().param("output_queue_size", 10)
+        this->getPrivateNodeHandle().param("output_queue_size", 10)
     );
   }
 };
 
 }
 
-#define DECLARE_SENSOR_FILTER(TYPE, CONFIG) \
+#define DECLARE_SENSOR_FILTER_BASE(TYPE, BASE, CONFIG) \
 namespace erdc_filter_chains \
 { \
-class TYPE ## FilterChainNodelet : public FilterChainNodelet<sensor_msgs::TYPE> \
+class TYPE ## FilterChainNodelet : public FilterChainNodelet<sensor_msgs::TYPE, BASE> \
 { \
   public: TYPE ## FilterChainNodelet() : FilterChainNodelet(CONFIG "_filter_chain") {} \
 }; \
 }\
 PLUGINLIB_EXPORT_CLASS(erdc_filter_chains::TYPE ## FilterChainNodelet, nodelet::Nodelet)
+
+#define DECLARE_SENSOR_FILTER(TYPE, CONFIG) \
+DECLARE_SENSOR_FILTER_BASE(TYPE, erdc_filter_chains::FilterChainBase<sensor_msgs::TYPE>, CONFIG)

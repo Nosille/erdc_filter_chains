@@ -31,4 +31,4 @@
 
 #include <erdc_filter_chains/FilterChainNodelet.h>
 
-DECLARE_SENSOR_FILTER(CompressedImage, "image")  // NOLINT(cert-err58-cpp)
+DECLARE_SENSOR_FILTER(CompressedImage, "compressed_image")  // NOLINT(cert-err58-cpp)
