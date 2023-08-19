@@ -88,6 +88,7 @@ catkin_package(
     src/filters/DeskewTF.cpp
     src/filters/RadiusFilter.cpp
     src/filters/MathExpression.cpp
+    src/filters/RemoveBlackPoints.cpp
   )
   add_dependencies(${PROJECT_NAME} ${catkin_EXPORTED_TARGETS})
   target_link_libraries(${PROJECT_NAME} ${catkin_LIBRARIES} ${PCL_LIBRARIES})

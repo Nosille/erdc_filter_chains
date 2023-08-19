@@ -76,6 +76,13 @@
             <description>
                 Parse and evaluate a mathematical matrix expression with fields of a pointcloud2.
             </description>
+        </class>      
+        <class name="erdc_pointcloud2_filters/RemoveBlackPoints" 
+               type="erdc_pointcloud2_filters::RemoveBlackPoints" 
+               base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
+            <description>
+                This is a filter that removes any points that are black in the rgb or rgba field.
+            </description>
         </class>        
     </library>
 </class_libraries>
