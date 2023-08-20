@@ -136,6 +136,11 @@ namespace erdc_pointcloud2_filters
         pcl::fromPCLPointCloud2(*cloud, *cloud_xyz);
 
         // filter        
+        if(cloud_xyz->size() == 0)
+        {
+          ROS_ERROR("Zero Points in pointcloud! Should never happen");
+          return false;
+        }
         pcl::KdTreeFLANN<pcl::PointXYZ> kdtree;
         kdtree.setInputCloud(cloud_xyz);
         pcl::PointXYZ search_point;
