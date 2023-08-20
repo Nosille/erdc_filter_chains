@@ -63,6 +63,7 @@ generate_dynamic_reconfigure_options(
   cfg/DeskewTF.cfg
   cfg/RadiusFilter.cfg
   cfg/MathExpression.cfg
+  cfg/FieldValueFilter_Integer.cfg
 )
 
 catkin_package(
@@ -89,6 +90,7 @@ catkin_package(
     src/filters/RadiusFilter.cpp
     src/filters/MathExpression.cpp
     src/filters/RemoveBlackPoints.cpp
+    src/filters/FieldValueFilter_Integer.cpp
   )
   add_dependencies(${PROJECT_NAME} ${catkin_EXPORTED_TARGETS})
   target_link_libraries(${PROJECT_NAME} ${catkin_LIBRARIES} ${PCL_LIBRARIES})

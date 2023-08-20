@@ -83,6 +83,13 @@
             <description>
                 This is a filter that removes any points that are black in the rgb or rgba field.
             </description>
+        </class>  
+        <class name="erdc_pointcloud2_filters/FieldValueFilter_Integer" 
+               type="erdc_pointcloud2_filters::FieldValueFilter_Integer" 
+               base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
+            <description>
+                This is a filter that removes points based on value of an integer field.
+            </description>
         </class>        
     </library>
 </class_libraries>
