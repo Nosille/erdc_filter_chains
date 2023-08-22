@@ -3,8 +3,8 @@
     <arg name="path"  default="$(dirname)"/>
 
     <node pkg="erdc_filter_chains" type="pointcloud2" output="screen" name="pointcloud2_filter">
-        <remap from="~input" to="/lidar/cloud1/points" />
-        <remap from="~output" to="/lidar/cloud1/points_filtered" />
+        <remap from="~input" to="/lidar/cloud0/points" />
+        <remap from="~output" to="/lidar/cloud0/points_test" />
         <rosparam command="load" file="$(arg path)/$(arg type).yaml" />
     </node>
 </launch>

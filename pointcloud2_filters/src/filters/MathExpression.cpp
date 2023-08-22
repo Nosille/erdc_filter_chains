@@ -117,12 +117,6 @@ namespace erdc_pointcloud2_filters
         const sensor_msgs::PointCloud2& input_msg,
         sensor_msgs::PointCloud2& output_msg)
       {
-        sensor_msgs::PointField newField;
-        newField.count = 1;
-        newField.name = config_.output_field;
-        newField.datatype = sensor_msgs::PointField::FLOAT32;
-        appendPointCloud2Fields(input_msg, output_msg, newField);
-
         if (input_msg.data.size() == 0)
         {
           ROS_WARN_STREAM_THROTTLE(1, "No data in pointcloud!");
@@ -163,6 +157,12 @@ namespace erdc_pointcloud2_filters
           output_msg = input_msg;
         }
 
+        // Create new field
+        sensor_msgs::PointField newField;
+        newField.count = 1;
+        newField.name = config_.output_field;
+        newField.datatype = sensor_msgs::PointField::FLOAT32;
+        appendPointCloud2Fields(input_msg, output_msg, newField);
 
         // process expression
         EigenLab::Parser<Eigen::MatrixXf> parser;
