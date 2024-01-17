@@ -10,7 +10,7 @@
 #include <tf2_geometry_msgs/tf2_geometry_msgs.h>
 
 #include <dynamic_reconfigure/server.h>
-#include <erdc_pointcloud2_filters/TranformConfig.h>
+#include <erdc_pointcloud2_filters/TransformConfig.h>
 
 #include <geometry_msgs/Point.h>
 #include <sensor_msgs/PointCloud2.h>
@@ -27,7 +27,7 @@
 
 namespace erdc_pointcloud2_filters
 {
-  class Tranform : public filters::FilterBase<sensor_msgs::PointCloud2>
+  class Transform : public filters::FilterBase<sensor_msgs::PointCloud2>
   {
     protected:
 
@@ -40,29 +40,29 @@ namespace erdc_pointcloud2_filters
       tf2_ros::TransformListener tfListener_;
 
       // dynamic reconfigure
-      TranformConfig config_;
-      std::shared_ptr<dynamic_reconfigure::Server<TranformConfig>> dyn_server_;
+      TransformConfig config_;
+      std::shared_ptr<dynamic_reconfigure::Server<TransformConfig>> dyn_server_;
 
-      void reconfigureCB(TranformConfig& config, uint32_t level)
+      void reconfigureCB(TransformConfig& config, uint32_t level)
       {
         config_ = config;
       };
     
     public:
-      Tranform()
+      Transform()
       : tfBuffer_()
       , tfListener_(tfBuffer_)
       {
-        TranformConfig config_ = TranformConfig::__getDefault__();
+        TransformConfig config_ = TransformConfig::__getDefault__();
       }
 
       bool configure()
       {
-        ROS_INFO("Pointcloud2Tranform started");
+        ROS_INFO("Pointcloud2Transform started");
 
         ros::NodeHandle pnh("~" + getName());
-        dyn_server_.reset(new dynamic_reconfigure::Server<TranformConfig>(own_mutex_, pnh));
-        dynamic_reconfigure::Server<TranformConfig>::CallbackType f;
+        dyn_server_.reset(new dynamic_reconfigure::Server<TransformConfig>(own_mutex_, pnh));
+        dynamic_reconfigure::Server<TransformConfig>::CallbackType f;
         f = [this](auto& config, auto level){ reconfigureCB(config, level); };
         dyn_server_->setCallback(f);
 
@@ -135,4 +135,4 @@ namespace erdc_pointcloud2_filters
 
 }
 
-PLUGINLIB_EXPORT_CLASS(erdc_pointcloud2_filters::Tranform, filters::FilterBase<sensor_msgs::PointCloud2>)
+PLUGINLIB_EXPORT_CLASS(erdc_pointcloud2_filters::Transform, filters::FilterBase<sensor_msgs::PointCloud2>)

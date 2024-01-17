@@ -90,6 +90,13 @@
             <description>
                 This is a filter that removes points based on value of an integer field.
             </description>
+        </class>       
+        <class name="erdc_pointcloud2_filters/ConvertToImage" 
+               type="erdc_pointcloud2_filters::ConvertToImage" 
+               base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
+            <description>
+                This is a filter that turns pointclouds into images based on user defined camera frame.
+            </description>
         </class>        
     </library>
 </class_libraries>

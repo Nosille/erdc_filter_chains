@@ -1,0 +1,8 @@
+
+output_queue_size: 100
+pointcloud2_filter_chain:
+- name: box_filter
+  type: erdc_pointcloud2_filters/BoxFilter
+  params:
+    frame_id: base_link
+    wait_for_tf_Delay true

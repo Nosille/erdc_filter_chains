@@ -1,4 +1,4 @@
-cmake_minimum_required(VERSION 3.0.2)
+cmake_minimum_required(VERSION 3.5)
 project(erdc_pointcloud2_filters)
 
 ##############################################################################
@@ -22,6 +22,8 @@ set(THIS_PACKAGE_ROS_DEPS
 
   pcl_ros
   pcl_conversions
+
+  cv_bridge
 
   # erdc_filter_chains  
 )
@@ -64,6 +66,7 @@ generate_dynamic_reconfigure_options(
   cfg/RadiusFilter.cfg
   cfg/MathExpression.cfg
   cfg/FieldValueFilter_Integer.cfg
+  cfg/ConvertToImage.cfg
 )
 
 catkin_package(
@@ -91,6 +94,7 @@ catkin_package(
     src/filters/MathExpression.cpp
     src/filters/RemoveBlackPoints.cpp
     src/filters/FieldValueFilter_Integer.cpp
+    src/filters/ConvertToImage.cpp
   )
   add_dependencies(${PROJECT_NAME} ${catkin_EXPORTED_TARGETS})
   target_link_libraries(${PROJECT_NAME} ${catkin_LIBRARIES} ${PCL_LIBRARIES})
