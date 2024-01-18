@@ -1,0 +1,13 @@
+
+output_queue_size: 100
+pointcloud2_filter_chain:
+- name: convert_to_image
+  type: erdc_pointcloud2_filters/ConvertToImage
+  params:
+    frame_id: lucid_camera_0/optical_frame
+    wait_for_tf_delay: 0.10
+    field: rgba
+    height: 400
+    width: 400
+    pixel_size: 3
+    focal_length: 150    
