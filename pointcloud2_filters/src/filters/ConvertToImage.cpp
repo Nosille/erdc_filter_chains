@@ -58,6 +58,12 @@ namespace erdc_pointcloud2_filters
 
       boost::recursive_mutex own_mutex_;
 
+      std::string camera_info_topic_;
+      std::string color_image_topic_;
+      std::string depth_image_topic_;
+      std::string user_image_topic_;
+      
+
       ros::Publisher info_pub_;
       ros::Publisher color_pub_;
       ros::Publisher depth_pub_;
@@ -107,11 +113,21 @@ namespace erdc_pointcloud2_filters
         getParam("pixel_size", config_.pixel_size);   
         getParam("focal_length", config_.focal_length);       
         dyn_server_->updateConfig(config_);
+        
+        camera_info_topic_ = "camera_info";
+        color_image_topic_ = "color_image";
+        depth_image_topic_ = "depth_image";
+        user_image_topic_ = "user_image";         
 
-        info_pub_ = pnh.template advertise<sensor_msgs::CameraInfo>("camera_info", 10);
-        color_pub_ = pnh.template advertise<sensor_msgs::Image>("color_image", 10);
-        depth_pub_ = pnh.template advertise<sensor_msgs::Image>("depth_image", 10);
-        user_pub_ = pnh.template advertise<sensor_msgs::Image>("user_image", 10);
+        getParam("camera_info_topic", camera_info_topic_);
+        getParam("color_image_topic", color_image_topic_);
+        getParam("depth_image_topic", depth_image_topic_);
+        getParam("user_image_topic", user_image_topic_); 
+
+        info_pub_ = pnh.template advertise<sensor_msgs::CameraInfo>(camera_info_topic_, 10);
+        color_pub_ = pnh.template advertise<sensor_msgs::Image>(color_image_topic_, 10);
+        depth_pub_ = pnh.template advertise<sensor_msgs::Image>(depth_image_topic_, 0);
+        user_pub_ = pnh.template advertise<sensor_msgs::Image>(user_image_topic_, 10);
         
         ROS_INFO("  Frame_id is: %s", config_.frame_id.c_str());
         ROS_INFO("  wait for tf delay: %f", config_.wait_for_tf_delay);
