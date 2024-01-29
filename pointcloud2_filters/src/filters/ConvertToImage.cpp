@@ -353,6 +353,39 @@ namespace erdc_pointcloud2_filters
           return false;
         }
 
+        if(info_pub_.getNumSubscribers()  > 0 || 
+           color_pub_.getNumSubscribers() > 0 ||
+           depth_pub_.getNumSubscribers() > 0 ||
+           user_pub_.getNumSubscribers()  > 0)
+        {
+          createImages(output_msg, depthImage, 
+                       colorImage, userImage, 
+                       info, intrinsicMatrix, distortionCoefficients,
+                       xField, yField, zField, rgbField, userField                        
+                      );
+        }
+
+        ROS_DEBUG("  Publish");
+        if(info_pub_.getNumSubscribers() > 0) info_pub_.publish(info);
+        if(color_pub_.getNumSubscribers() > 0) color_pub_.publish(colorImage);
+        if(depth_pub_.getNumSubscribers() > 0) depth_pub_.publish(depthImage);
+        if(user_pub_.getNumSubscribers() > 0) user_pub_.publish(userImage);
+
+        // Check timer
+        ros::WallTime endTime = ros::WallTime::now();
+        ros::WallDuration timer = beginTime - endTime;
+        ROS_DEBUG_STREAM(getName() << " timer: " << timer);
+
+        return true;
+      }
+
+      void createImages(sensor_msgs::PointCloud2& output_msg, cv_bridge::CvImage& depthImage, 
+                        cv_bridge::CvImage& colorImage, cv_bridge::CvImage& userImage, 
+                        sensor_msgs::CameraInfo& info, cv::Mat& intrinsicMatrix, cv::Mat& distortionCoefficients,
+                        sensor_msgs::PointField& xField, sensor_msgs::PointField& yField, sensor_msgs::PointField& zField,
+                        sensor_msgs::PointField& rgbField, sensor_msgs::PointField& userField                  
+                       )
+      {
         // Setup OpenCV matrixes
         ROS_DEBUG("  Setup opencv matrixes");        
         cv::Mat rvec = cv::Mat::zeros(3, 1, cv::DataType<double>::type);
@@ -413,7 +446,7 @@ namespace erdc_pointcloud2_filters
                 {
                   // depth image
                   depthImage.image.at<float>(j, k) = obj_pts[i].z;
-                 
+                
                   // color image
                   cv::Vec3b bgr_pixel;
                   bgr_pixel[0] = b;
@@ -422,8 +455,8 @@ namespace erdc_pointcloud2_filters
                   colorImage.image.at<cv::Vec3b>(j, k) = bgr_pixel;
                   // user image
                   if((userField.datatype == sensor_msgs::PointField::UINT8   && userField.count == 4) ||
-                     (userField.datatype == sensor_msgs::PointField::UINT32  && (userField.name == "rgb" || userField.name == "rgba")) ||
-                     (userField.datatype == sensor_msgs::PointField::FLOAT32 && (userField.name == "rgb" || userField.name == "rgba"))
+                    (userField.datatype == sensor_msgs::PointField::UINT32  && (userField.name == "rgb" || userField.name == "rgba")) ||
+                    (userField.datatype == sensor_msgs::PointField::FLOAT32 && (userField.name == "rgb" || userField.name == "rgba"))
                     )
                   {
                     uint8_t user1, user2, user3;
@@ -438,7 +471,7 @@ namespace erdc_pointcloud2_filters
                   }
                   else if((userField.datatype == sensor_msgs::PointField::UINT16  && userField.count == 4) ||
                           (userField.datatype == sensor_msgs::PointField::FLOAT64 && (userField.name == "rgb" || userField.name == "rgba"))
-                         )
+                        )
                   {
                     uint16_t user1, user2, user3;
                     std::memcpy(&user1, &output_msg.data[i * output_msg.point_step + userField.offset + 0],sizeof(uint16_t));
@@ -493,18 +526,6 @@ namespace erdc_pointcloud2_filters
           }
         }
 
-        ROS_DEBUG("  Publish");
-        if(info_pub_.getNumSubscribers() > 0) info_pub_.publish(info);
-        if(color_pub_.getNumSubscribers() > 0) color_pub_.publish(colorImage);
-        if(depth_pub_.getNumSubscribers() > 0) depth_pub_.publish(depthImage);
-        if(user_pub_.getNumSubscribers() > 0) user_pub_.publish(userImage);
-
-        // Check timer
-        ros::WallTime endTime = ros::WallTime::now();
-        ros::WallDuration timer = beginTime - endTime;
-        ROS_DEBUG_STREAM(getName() << " timer: " << timer);
-
-        return true;
       }
 
       static bool compareFieldsOffset(sensor_msgs::PointField& field1, sensor_msgs::PointField& field2)
