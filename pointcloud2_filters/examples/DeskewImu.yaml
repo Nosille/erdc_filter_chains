@@ -1,0 +1,12 @@
+
+output_queue_size: 100
+pointcloud2_filter_chain:
+- name: deskewImu
+  type: erdc_pointcloud2_filters/DeskewImu
+  params:
+    map_frame_id: odom
+    robot_frame_id: base_footprint
+    imu_topic: "/sensors/imu/sensor1/imu/data"
+    odom_topic: "/localization/odometry/odom"
+    field: t
+    conversion: 1.0

@@ -63,6 +63,7 @@ generate_dynamic_reconfigure_options(
   cfg/VoxelGridFilter.cfg
   cfg/AddNormals.cfg
   cfg/DeskewTF.cfg
+  cfg/DeskewImu.cfg
   cfg/RadiusFilter.cfg
   cfg/MathExpression.cfg
   cfg/FieldValueFilter_Integer.cfg
@@ -90,6 +91,7 @@ catkin_package(
     src/filters/VoxelGridFilter.cpp
     src/filters/AddNormals.cpp
     src/filters/DeskewTF.cpp
+    src/filters/DeskewImu.cpp
     src/filters/RadiusFilter.cpp
     src/filters/MathExpression.cpp
     src/filters/RemoveBlackPoints.cpp
