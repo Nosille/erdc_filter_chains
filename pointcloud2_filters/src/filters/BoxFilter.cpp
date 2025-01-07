@@ -157,6 +157,8 @@ namespace erdc_pointcloud2_filters
         ros::WallDuration timer = beginTime - endTime;
         ROS_DEBUG_STREAM(getName() << " timer: " << timer);
 
+        output_msg.is_dense = false;
+
         return true;
       }
 
