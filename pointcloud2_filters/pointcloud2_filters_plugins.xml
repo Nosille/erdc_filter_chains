@@ -62,6 +62,13 @@
             <description>
                 This deskews pointcloud2 message using the header stamp and a field containing the timeshift for each point.
             </description>
+        </class>          
+        <class name="erdc_pointcloud2_filters/DeskewLinear" 
+               type="erdc_pointcloud2_filters::DeskewLinear" 
+               base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
+            <description>
+                This deskews pointcloud2 message using the header stamp and a field containing the timeshift for each point.
+            </description>
         </class>      
         <class name="erdc_pointcloud2_filters/RadiusFilter" 
                type="erdc_pointcloud2_filters::RadiusFilter" 

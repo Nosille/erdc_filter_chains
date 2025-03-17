@@ -62,7 +62,8 @@ generate_dynamic_reconfigure_options(
   cfg/StatisticalOutlierFilter.cfg
   cfg/VoxelGridFilter.cfg
   cfg/AddNormals.cfg
-  cfg/DeskewTF.cfg
+  cfg/DeskewTF.cfg  
+  cfg/DeskewLinear.cfg
   cfg/RadiusFilter.cfg
   cfg/MathExpression.cfg
   cfg/FieldValueFilter_Integer.cfg
@@ -89,7 +90,8 @@ catkin_package(
     src/filters/StatisticalOutlierFilter.cpp
     src/filters/VoxelGridFilter.cpp
     src/filters/AddNormals.cpp
-    src/filters/DeskewTF.cpp
+    src/filters/DeskewTF.cpp    
+    src/filters/DeskewLinear.cpp
     src/filters/RadiusFilter.cpp
     src/filters/MathExpression.cpp
     src/filters/RemoveBlackPoints.cpp
