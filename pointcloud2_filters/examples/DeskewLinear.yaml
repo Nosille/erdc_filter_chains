@@ -7,3 +7,4 @@ pointcloud2_filter_chain:
     frame_id: odom
     field: t
     conversion: 1.0
+    frequency: 10.0
