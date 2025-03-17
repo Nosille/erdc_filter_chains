@@ -64,6 +64,7 @@ generate_dynamic_reconfigure_options(
   cfg/AddNormals.cfg
   cfg/DeskewTF.cfg
   cfg/DeskewImu.cfg
+  cfg/DeskewLinear.cfg
   cfg/RadiusFilter.cfg
   cfg/MathExpression.cfg
   cfg/FieldValueFilter_Integer.cfg
@@ -92,6 +93,7 @@ catkin_package(
     src/filters/AddNormals.cpp
     src/filters/DeskewTF.cpp
     src/filters/DeskewImu.cpp
+    src/filters/DeskewLinear.cpp
     src/filters/RadiusFilter.cpp
     src/filters/MathExpression.cpp
     src/filters/RemoveBlackPoints.cpp

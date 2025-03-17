@@ -11,65 +11,85 @@
                type="erdc_pointcloud2_filters::PassThroughFilter" 
                base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
             <description>
-                This is a pcl filter that removes points based on a min and max value.
+                This uses a pcl filter that removes points based on a min and max value for a single field.
             </description>
         </class>
         <class name="erdc_pointcloud2_filters/PassThroughFilterArray" 
                type="erdc_pointcloud2_filters::PassThroughFilterArray" 
                base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
             <description>
-                This is a pcl filter that removes points based on an array of min and max values.
+                This uses a pcl filter that removes points based on min and max values of an array of fields.
             </description>
         </class>        
         <class name="erdc_pointcloud2_filters/BoxFilter" 
                type="erdc_pointcloud2_filters::BoxFilter" 
                base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
             <description>
-                This is a pcl filter that removes points from a pointcloud2 message inside of a cartesian box.
+                This uses a pcl filter that removes points from a pointcloud2 message inside of a cartesian box.
             </description>
         </class>
         <class name="erdc_pointcloud2_filters/FlipRings" 
                type="erdc_pointcloud2_filters::FlipRings" 
                base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
             <description>
-                This is a filter that reverses the ring order in a pointcloud2 message.
+                This uses a filter that reverses the ring order in a pointcloud2 message.
             </description>
         </class>
         <class name="erdc_pointcloud2_filters/StatisticalOutlierFilter" 
                type="erdc_pointcloud2_filters::StatisticalOutlierFilter" 
                base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
             <description>
-                This is a pcl filter that removes outliers in a pointcloud2 message.
+                This uses a pcl filter that removes outliers in a pointcloud2 message.
             </description>
         </class>
         <class name="erdc_pointcloud2_filters/VoxelGridFilter" 
                type="erdc_pointcloud2_filters::VoxelGridFilter" 
                base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
             <description>
-                This is a pcl filter that voxelizes a pointcloud2 message.
+                This uses a pcl filter that voxelizes a pointcloud2 message.
             </description>
         </class>
         <class name="erdc_pointcloud2_filters/AddNormals" 
                type="erdc_pointcloud2_filters::AddNormals" 
                base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
             <description>
-                This is a pcl filter that adds normals to a pointcloud2 message.
+                This uses a pcl filter that adds normals to a pointcloud2 message.
             </description>
         </class>  
         <class name="erdc_pointcloud2_filters/DeskewTF" 
                type="erdc_pointcloud2_filters::DeskewTF" 
                base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
             <description>
-                This deskews pointcloud2 message using the header stamp and a field containing the timeshift for each point.
+                This filter deskews a pointcloud2 message through linear interpolation based on the TF tree.
+                The interpolation is performed between two poses of the sensor in a user selected TF frame (defined by frame_id parameter).  Frame_id should be static, i.e. map/odom, frame.
+                Pose one is the transform from the frame listed in the pointcloud header to the selected frame at the time stated in the header.
+                Pose two is the transform from the frame listed in the pointcloud header to the selected frame at the time stated in the header plus a user selected timeshift (defined by frequency parameter in Hz).
+                Each point in the pointcloud must include a field (field parameter) defining the timeshift relative to the header for that point in nanoseconds.  
+                A conversion parameter is provided for converting other units to nanoseconds if required.
             </description>
         </class>   
+        <class name="erdc_pointcloud2_filters/DeskewLinear" 
+               type="erdc_pointcloud2_filters::DeskewLinear" 
+               base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
+            <description>
+                This filter deskews a pointcloud2 message through linear interpolation based on the TF tree.  Slightly more efficient than DeskewTF by reducing the number of transformations. 
+                The interpolation is performed using the relative position of the sensor at two points in time using the frame_id parameter.  Frame_id should be a static, i.e. map/odom, frame that defines the relative position change.
+                Pose one is the refrence frame based on the position of the sensor at the time stated in the header.
+                Pose two is the transformation frame based on the position of the sensor one cycle later as implied by the frequency parameter.
+                Each point in the pointcloud must include a field (field parameter) defining the timeshift relative to the header for that point in nanoseconds.  
+                A conversion parameter is provided for converting other units to nanoseconds if required.   
+            </description>
+        </class>                              
         <class name="erdc_pointcloud2_filters/DeskewImu" 
                type="erdc_pointcloud2_filters::DeskewImu" 
                base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">
             <description>
-                This deskews pointcloud2 message using the header stamp and a field containing the timeshift for each point.
+                This filter deskews a pointcloud2 message using a separate Imu message.
+                The initial state of the sensor (position and velocity) is obtained from the TF tree as in DeskewTF and DeskewLinear.  However, the transform is nonlinear using the velocity and acceleration data in the imu message.
+                Each point in the pointcloud must include a field (field parameter) defining the timeshift relative to the header for that point in nanoseconds.  
+                A conversion parameter is provided for converting other units to nanoseconds if required. 
             </description>
-        </class>              
+        </class>      
         <class name="erdc_pointcloud2_filters/RadiusFilter" 
                type="erdc_pointcloud2_filters::RadiusFilter" 
                base_class_type="filters::FilterBase<sensor_msgs::PointCloud2>">

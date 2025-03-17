@@ -84,7 +84,7 @@ namespace erdc_pointcloud2_filters
   {
     protected:
 
-      boost::recursive_mutex own_mutex_;
+      boost::recursive_mutex imu_mutex_;
 
       ros::Subscriber imu_sub_;
       
@@ -98,11 +98,11 @@ namespace erdc_pointcloud2_filters
       std::atomic<bool> imu_calibrated_;
       State state_;
       // ros::Time imu_stamp_;
-      uint32_t first_imu_stamp_;
-      uint32_t prev_imu_stamp_;
+      uint64_t first_imu_stamp_;
+      uint64_t prev_imu_stamp_;
 
       // uint32_t first_scan_stamp_;
-      uint32_t prev_scan_stamp_;
+      uint64_t prev_scan_stamp_;
       
       // Eigen::Matrix4d T_;
       Pose prevPose_;
@@ -138,12 +138,13 @@ namespace erdc_pointcloud2_filters
         ROS_INFO("Pointcloud2DeskewImu started");
 
         ros::NodeHandle pnh("~" + getName());
-        dyn_server_.reset(new dynamic_reconfigure::Server<DeskewImuConfig>(own_mutex_, pnh));
+        dyn_server_.reset(new dynamic_reconfigure::Server<DeskewImuConfig>(imu_mutex_, pnh));
         dynamic_reconfigure::Server<DeskewImuConfig>::CallbackType f;
         f = [this](auto& config, auto level){ reconfigureCB(config, level); };
         dyn_server_->setCallback(f);
 
         getParam("imu_topic", imu_topic_);
+        getParam("imu_buffer_size", config_.imu_buffer_size);
         getParam("robot_frame_id", config_.robot_frame_id);
         getParam("map_frame_id", config_.map_frame_id);
         getParam("field", config_.field);
@@ -207,13 +208,9 @@ namespace erdc_pointcloud2_filters
           return false;
         }
 
-        // // Store time of first pointcloud received
-        // if (first_scan_stamp_ == 0.) 
-        // {
-        //   first_scan_stamp_ = input_msg.header.stamp.toSec();
-        // }
-
         ros::WallTime beginTime = ros::WallTime::now();
+
+        output_msg = input_msg;
 
         // Create sorted list of timestamps
         ROS_WARN_STREAM("Create sorted list");
@@ -250,6 +247,14 @@ namespace erdc_pointcloud2_filters
             geometry_msgs::TransformStamped transformStart;
             transformStart = tfBuffer_.lookupTransform(config_.robot_frame_id, input_msg.header.frame_id, timeStart);
             tf2::doTransform(input_msg, output_msg, transformStart);
+
+
+          // create map of field offsets for easy access
+          std::map<std::string, uint32_t> offset;
+          for (int i=0; i < output_msg.fields.size(); i++)
+          {
+            offset.emplace(output_msg.fields[i].name, output_msg.fields[i].offset);
+          }    
 
             // setup iterators
             sensor_msgs::PointCloud2Iterator<float> it_x(output_msg, "x");

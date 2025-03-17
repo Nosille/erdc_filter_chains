@@ -1,3 +1,4 @@
+#include <cmath>
 
 #include <ros/ros.h>
 
@@ -98,16 +99,18 @@ namespace erdc_pointcloud2_filters
 
         ros::WallTime beginTime = ros::WallTime::now();
 
+        output_msg = input_msg;
+
         //transform
         try
         { 
-          ros::Time startTime = input_msg.header.stamp;
-          ros::Time endTime = input_msg.header.stamp + ros::Duration(1 / config_.frequency);
-          if(tfBuffer_.canTransform(config_.frame_id, input_msg.header.frame_id, endTime, ros::Duration(config_.wait_for_tf_delay)))
+          ros::Time startTime = output_msg.header.stamp;
+          ros::Time endTime = output_msg.header.stamp + ros::Duration(1 / config_.frequency);
+          if(tfBuffer_.canTransform(config_.frame_id, output_msg.header.frame_id, endTime, ros::Duration(config_.wait_for_tf_delay)))
           {
             geometry_msgs::TransformStamped startTransform, endTransform;
-            startTransform = tfBuffer_.lookupTransform(config_.frame_id, input_msg.header.frame_id, startTime);
-            endTransform = tfBuffer_.lookupTransform(config_.frame_id, input_msg.header.frame_id, endTime);
+            startTransform = tfBuffer_.lookupTransform(config_.frame_id, output_msg.header.frame_id, startTime);
+            endTransform = tfBuffer_.lookupTransform(config_.frame_id, output_msg.header.frame_id, endTime);
 
             // setup iterators
             sensor_msgs::PointCloud2Iterator<float> it_x(output_msg, "x");
@@ -125,7 +128,7 @@ namespace erdc_pointcloud2_filters
               
               uint32_t time = *it_t;
               ros::Duration timeshift = ros::Duration(0.0, config_.conversion * time);
-              ros::Time timestamp = input_msg.header.stamp + timeshift;
+              ros::Time timestamp = output_msg.header.stamp + timeshift;
               pt_original.header.stamp = timestamp;
 
               geometry_msgs::TransformStamped transform;
@@ -139,14 +142,13 @@ namespace erdc_pointcloud2_filters
             }
             //transform back to sensor frame at time in header
             geometry_msgs::TransformStamped transform;
-            transform = tfBuffer_.lookupTransform(input_msg.header.frame_id, config_.frame_id, input_msg.header.stamp);
+            transform = tfBuffer_.lookupTransform(output_msg.header.frame_id, config_.frame_id, output_msg.header.stamp);
             
             tf2::doTransform(output_msg, output_msg, transform);
           }
           else
           {
             ROS_WARN_STREAM("  DeskewTF is waiting for transform from " << input_msg.header.frame_id << " to " << config_.frame_id << " to become available.");
-            output_msg = input_msg;
             return false;
           }
         }
