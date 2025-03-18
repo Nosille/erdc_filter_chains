@@ -57,7 +57,9 @@ void spinFilterChain(const std::string& filterChainNamespace, int argc, char** a
   ros::init(argc, argv, "filter_chain");
   ros::NodeHandle nh("~");
   const FilterChainNode<T> node(filterChainNamespace, nh, nh);
-  ros::spin();
+  
+  ros::MultiThreadedSpinner spinner(0);
+  spinner.spin();
 }
 
 }
