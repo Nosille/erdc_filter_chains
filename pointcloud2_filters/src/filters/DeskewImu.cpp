@@ -233,7 +233,6 @@ namespace erdc_pointcloud2_filters
         } 
 
         // Create sorted list of timestamps
-        ROS_WARN_STREAM("Create sorted list");
         std::map<uint64_t, uint32_t> timestamps;
         for(int i=0; i < input_msg.height * input_msg.width; i++)
         {
@@ -246,8 +245,6 @@ namespace erdc_pointcloud2_filters
           uint64_t timePoint = input_msg.header.stamp.toNSec() + timeShift;
           timestamps[timePoint] = 0; 
         }
-
-        ROS_WARN_STREAM("  sorted list contains " << timestamps.size());
 
         // Get current lidar position in map frame
         if(prev_scan_stamp_ == 0) prev_scan_stamp_ = input_msg.header.stamp.toNSec() - (1 / config_.frequency * 1e9);         
@@ -291,8 +288,6 @@ namespace erdc_pointcloud2_filters
         std::vector<Eigen::Matrix4d, Eigen::aligned_allocator<Eigen::Matrix4d>> frames;
         // frames = integrateImu(prev_scan_stamp_, prevPose_.q, prevPose_.p, prevPose_.v, timestamps);
         frames = integrateImu(avg_scan_stamp_, avgPose_.q, avgPose_.p, avgPose_.v, timestamps);
-
-        ROS_WARN_STREAM("frames contains " << frames.size());
 
         // if there are no frames between the start and end of the sweep
         // that probably means that there's a sync issue
