@@ -1,0 +1,22 @@
+{
+    // Use IntelliSense to learn about possible attributes.
+    // Hover to view descriptions of existing attributes.
+    // For more information, visit: https://go.microsoft.com/fwlink/?linkid=830387
+    "version": "0.2.0",
+    "configurations": [
+
+        {
+            "name": "ROS: Launch",
+            "request": "launch",
+            "target": "/home/ripper/robotics/erdc_common_ws/src/erdc_pkgs/filter_library/pointcloud2_filters/examples/example.launch",
+            "launch": [
+                "rviz",
+                "gz",
+                "gzclient",
+                "gzserver"
+            ],
+            "type": "ros",
+            "arguments": ["type:='DeskewImu'"]
+        }
+    ]
+}
