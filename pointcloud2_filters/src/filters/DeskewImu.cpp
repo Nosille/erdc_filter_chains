@@ -32,17 +32,6 @@
 #include <boost/circular_buffer.hpp>
 #include <condition_variable>
 
-// Geometric Observer
-// struct Geo {
-//   bool first_opt_done;
-//   std::mutex mtx;
-//   double dp;
-//   double dq_deg;
-//   Eigen::Vector3d prev_p;
-//   Eigen::Quaterniond prev_q;
-//   Eigen::Vector3d prev_vel;
-// };
-
 struct Frames {
   Eigen::Vector3d b;
   Eigen::Vector3d w;
@@ -105,10 +94,12 @@ namespace erdc_pointcloud2_filters
       // uint32_t first_scan_stamp_;
       uint64_t prev_scan_stamp_;
       uint64_t current_scan_stamp_;
+      uint64_t avg_scan_stamp_;
       
       // Eigen::Matrix4d T_;
       Pose prevPose_;
       Pose currentPose_;
+      Pose avgPose_;
       ImuMeas imu_meas_;
       Eigen::Matrix3d imu_accel_sm_;
 
@@ -197,6 +188,10 @@ namespace erdc_pointcloud2_filters
         currentPose_.q = Eigen::Quaterniond(1., 0., 0., 0.);
         currentPose_.v = Eigen::Vector3d(0., 0., 0.);
 
+        avgPose_.p = Eigen::Vector3d(0., 0., 0.);
+        avgPose_.q = Eigen::Quaterniond(1., 0., 0., 0.);
+        avgPose_.v = Eigen::Vector3d(0., 0., 0.);
+
         imu_meas_.stamp = 0;
         imu_meas_.ang_vel[0] = 0.;
         imu_meas_.ang_vel[1] = 0.;
@@ -209,8 +204,7 @@ namespace erdc_pointcloud2_filters
       }
 
       bool update(
-        const sensor_msgs::PointCloud2& input_msg,
-        sensor_msgs::PointCloud2& output_msg)
+        const sensor_msgs::PointCloud2& input_msg, sensor_msgs::PointCloud2& output_msg)
       {
         output_msg = input_msg;
 
@@ -228,39 +222,7 @@ namespace erdc_pointcloud2_filters
           return false;
         }
 
-        // Wait if imu buffer is behind
-        if (input_msg.header.stamp.toNSec() >= imu_buffer_.front().stamp) 
-        {
-          ROS_WARN_STREAM_THROTTLE(1, "Imu buffer does not contain data! " << input_msg.header.stamp.toSec());
-          return false;
-        }
-
-        // Store baselink to lidar transform on first call
-        if(!first_lidar_received_)
-        {
-          try
-          { 
-            if(tfBuffer_.canTransform(config_.robot_frame_id, input_msg.header.frame_id, input_msg.header.stamp, ros::Duration(config_.wait_for_tf_delay)))
-            {
-              geometry_msgs::TransformStamped transform;
-              transform = tfBuffer_.lookupTransform(config_.robot_frame_id, input_msg.header.frame_id, input_msg.header.stamp);
-              baselink2lidar_ = tf2::transformToEigen(transform);
-            }
-            else
-            {
-              ROS_WARN_STREAM_THROTTLE(1.0, "  DeskewImu is waiting for transform from " << input_msg.header.frame_id << " to " << config_.robot_frame_id << " to become available.");
-              return false;
-            }
-          }
-          catch (tf2::TransformException &ex) 
-          {
-            ROS_WARN_STREAM_THROTTLE(1.0, "  DeskewImu Thread: " << ex.what());
-            return false;
-          }
-          
-          first_lidar_received_ = true;
-        }
-
+        // Create timer
         ros::WallTime beginTime = ros::WallTime::now();
 
         // create map of field offsets for easy access
@@ -268,7 +230,7 @@ namespace erdc_pointcloud2_filters
         for (int i=0; i < input_msg.fields.size(); i++)
         {
           offset.emplace(input_msg.fields[i].name, input_msg.fields[i].offset);
-        }    
+        } 
 
         // Create sorted list of timestamps
         ROS_WARN_STREAM("Create sorted list");
@@ -297,26 +259,21 @@ namespace erdc_pointcloud2_filters
             transform = tfBuffer_.lookupTransform(config_.map_frame_id, input_msg.header.frame_id, input_msg.header.stamp);
             Eigen::Affine3d affine = tf2::transformToEigen(transform);
             double dt = (input_msg.header.stamp.toNSec() - prev_scan_stamp_) * 1e-9f;
+
+            current_scan_stamp_ = input_msg.header.stamp.toNSec(); 
             currentPose_.q = affine.rotation();
             currentPose_.p = affine.translation();
             currentPose_.v = (affine.translation() - prevPose_.p) / dt;
 
-            currentPose_.q = Eigen::Quaterniond(1., 0., 0., 0.);
-            currentPose_.p = Eigen::Vector3d(0., 0., 0.);
-            currentPose_.v = affine.rotation().inverse() * currentPose_.v;
-            current_scan_stamp_ = input_msg.header.stamp.toNSec(); 
+            avg_scan_stamp_ = (prev_scan_stamp_ + current_scan_stamp_) / 2.0; 
+            avgPose_.q = prevPose_.q.slerp(0.5, currentPose_.q);
+            avgPose_.p = (prevPose_.p + currentPose_.p) / 2.0;
+            avgPose_.v = affine.rotation().inverse() * currentPose_.v;
 
-            // Print location
-            // ROS_INFO_STREAM("Position");
-            // ROS_INFO_STREAM("  Velocity:");
-            // ROS_INFO_STREAM("    X:" << currentPose_.v(0));
-            // ROS_INFO_STREAM("    Y:" << currentPose_.v(1));
-            // ROS_INFO_STREAM("    Z:" << currentPose_.v(2));
-
-            // ROS_INFO_STREAM("  Position:");
-            // ROS_INFO_STREAM("    X:" << currentPose_.p(0));
-            // ROS_INFO_STREAM("    Y:" << currentPose_.p(1));
-            // ROS_INFO_STREAM("    Z:" << currentPose_.p(2));              
+            avg_scan_stamp_ = (prev_scan_stamp_ + current_scan_stamp_) / 2.0; 
+            avgPose_.q = Eigen::Quaterniond(1., 0., 0., 0.);
+            avgPose_.p = Eigen::Vector3d(0., 0., 0.);
+            avgPose_.v = affine.rotation().inverse() * ((affine.translation() - prevPose_.p) / dt);            
           }
           else
           {
@@ -332,8 +289,8 @@ namespace erdc_pointcloud2_filters
 
         // Create poses for each timestamp from IMU priors
         std::vector<Eigen::Matrix4d, Eigen::aligned_allocator<Eigen::Matrix4d>> frames;
-        frames = integrateImu(prev_scan_stamp_, prevPose_.q, prevPose_.p, prevPose_.v, timestamps);
-        // frames = integrateImu(current_scan_stamp_, currentPose_.q, currentPose_.p, currentPose_.v, timestamps);
+        // frames = integrateImu(prev_scan_stamp_, prevPose_.q, prevPose_.p, prevPose_.v, timestamps);
+        frames = integrateImu(avg_scan_stamp_, avgPose_.q, avgPose_.p, avgPose_.v, timestamps);
 
         ROS_WARN_STREAM("frames contains " << frames.size());
 
@@ -349,104 +306,41 @@ namespace erdc_pointcloud2_filters
           return false;
         }
 
-        // return false;
-
         //transform
         try
         { 
-          // //transform skewed pointcloud to robot frame
-          // ros::Time timeStart = input_msg.header.stamp;
-          // if(tfBuffer_.canTransform(config_.robot_frame_id, input_msg.header.frame_id, timeStart, ros::Duration(config_.wait_for_tf_delay)))
-          // {
-          //   geometry_msgs::TransformStamped transformStart;
-          //   transformStart = tfBuffer_.lookupTransform(config_.robot_frame_id, input_msg.header.frame_id, timeStart);
-          //   tf2::doTransform(input_msg, output_msg, transformStart);
-
             // Loop through points and transform to start time
             for(int i=0; i < input_msg.height * input_msg.width; i++)
             {
-            
               // Copy cloud data into local memory
               uint32_t time;
-              float x, y, z;
+              Eigen::Vector3f point;
               uint64_t point_index = i * input_msg.point_step;
 
-              std::memcpy(&x, &input_msg.data[point_index + offset["x"]], sizeof(float));
-              std::memcpy(&y, &input_msg.data[point_index + offset["y"]], sizeof(float));
-              std::memcpy(&z, &input_msg.data[point_index + offset["z"]], sizeof(float));
+              // Get Point
+              std::memcpy(&point[0], &input_msg.data[point_index + offset["x"]], sizeof(float));
+              std::memcpy(&point[1], &input_msg.data[point_index + offset["y"]], sizeof(float));
+              std::memcpy(&point[2], &input_msg.data[point_index + offset["z"]], sizeof(float));
               std::memcpy(&time, &input_msg.data[point_index + offset[config_.field]], sizeof(uint32_t));
-
-              geometry_msgs::PointStamped pt_original, pt_transformed;
-              pt_original.point.x = x;
-              pt_original.point.y = y;
-              pt_original.point.z = z;      
-
-              // Time
+              
+              // Get Transform
               uint32_t timeShift = config_.conversion * (double)time;
               uint64_t timePoint = input_msg.header.stamp.toNSec() + timeShift;
               ros::Time timeROS;
               timeROS.fromNSec(timePoint);
-              pt_original.header.stamp = timeROS;
-
-              // transform point to start frame
               uint32_t index = timestamps[timePoint];
-              if(index == 512)
-              {
-                ROS_INFO_STREAM("frame:" << index);
-                ROS_INFO_STREAM("  X:" << frames[index](0,3));
-                ROS_INFO_STREAM("  Y:" << frames[index](1,3));
-                ROS_INFO_STREAM("  Z:" << frames[index](2,3));
-              }
 
               Eigen::Matrix4d T = frames[index];// * this->extrinsics.baselink2lidar_T;
-              // Eigen::Matrix4d T = Eigen::Matrix4d::Identity();
-              // T.block<3,3>(0,0) = prevPose_.q.toRotationMatrix();
-              // T.block<3,1>(0,3) = prevPose_.p;
-              Eigen::Affine3d affine(T);
-              geometry_msgs::TransformStamped transformPoint = tf2::eigenToTransform(affine);
-              tf2::doTransform(pt_original, pt_transformed, transformPoint);
-
-              // ROS_INFO_STREAM("X:" << pt_original.point.x << "  -> " << pt_transformed.point.x);
-              // ROS_INFO_STREAM("Y:" << pt_original.point.y << "  -> " << pt_transformed.point.y);
-              // ROS_INFO_STREAM("Z:" << pt_original.point.z << "  -> " << pt_transformed.point.z);
-
-              x = pt_transformed.point.x;
-              y = pt_transformed.point.y;
-              z = pt_transformed.point.z;
+              Eigen::Affine3f affine(T.cast<float>());
+              point = affine * point;
               time = 0.0;
 
-              std::memcpy(&output_msg.data[point_index + offset["x"]], &x, sizeof(float));
-              std::memcpy(&output_msg.data[point_index + offset["y"]], &y, sizeof(float));
-              std::memcpy(&output_msg.data[point_index + offset["z"]], &z, sizeof(float));
+              // Set Point
+              std::memcpy(&output_msg.data[point_index + offset["x"]], &point[0], sizeof(float));
+              std::memcpy(&output_msg.data[point_index + offset["y"]], &point[1], sizeof(float));
+              std::memcpy(&output_msg.data[point_index + offset["z"]], &point[2], sizeof(float));
               std::memcpy(&output_msg.data[point_index + offset[config_.field]], &time, sizeof(uint32_t));
             }
-            // transform back to sensor frame at time in header
-            geometry_msgs::TransformStamped transformBack;
-            transformBack = tfBuffer_.lookupTransform(output_msg.header.frame_id, config_.map_frame_id, output_msg.header.stamp);
-            
-            //   ROS_INFO_STREAM("back:");
-            //   ROS_INFO_STREAM("  X:" << transformBack.transform.translation.x);
-            //   ROS_INFO_STREAM("  Y:" << transformBack.transform.translation.y);
-            //   ROS_INFO_STREAM("  Z:" << transformBack.transform.translation.z);
-
-            tf2::doTransform(output_msg, output_msg, transformBack);
-
-            // prev_scan_stamp_ = output_msg.header.stamp.toNSec();
-            // Eigen::Affine3d affine = tf2::transformToEigen(transformBack);
-            // prevPose_.p = affine.translation();
-            // prevPose_.q = affine.rotation();            
-          // }
-          // else
-          // {
-          //   ROS_WARN_STREAM("  DeskewImu is waiting for transform from " << input_msg.header.frame_id << " to " << config_.robot_frame_id << " to become available.");
-            
-          //   output_msg = input_msg;
-          //   prev_scan_stamp_ = output_msg.header.stamp.toNSec();
-          //   prevPose_.p = Eigen::Vector3d(0., 0., 0.);
-          //   prevPose_.q = Eigen::Quaterniond(1., 0., 0., 0.);
-          //   prevPose_.v = Eigen::Vector3d(0., 0., 0.);
-          //   return false;
-          // }
         }
         catch (tf2::TransformException &ex) 
         {
@@ -476,18 +370,6 @@ namespace erdc_pointcloud2_filters
             prevPose_.p = affine.translation();
             prevPose_.q = affine.rotation();
             prev_scan_stamp_ = input_msg.header.stamp.toNSec(); 
-
-            // Print location
-            // ROS_INFO_STREAM("Position");
-            // ROS_INFO_STREAM("  Velocity:");
-            // ROS_INFO_STREAM("    X:" << prevPose_.v(0));
-            // ROS_INFO_STREAM("    Y:" << prevPose_.v(1));
-            // ROS_INFO_STREAM("    Z:" << prevPose_.v(2));
-
-            // ROS_INFO_STREAM("  Position:");
-            // ROS_INFO_STREAM("    X:" << prevPose_.p(0));
-            // ROS_INFO_STREAM("    Y:" << prevPose_.p(1));
-            // ROS_INFO_STREAM("    Z:" << prevPose_.p(2));              
           }
           else
           {
@@ -997,6 +879,7 @@ namespace erdc_pointcloud2_filters
 
         auto imu_it = imu_buffer_.begin();
 
+        // Find last imu value in range
         auto last_imu_it = imu_it;
         imu_it++;
         while (imu_it != imu_buffer_.end() && imu_it->stamp >= end_time) {
@@ -1004,6 +887,7 @@ namespace erdc_pointcloud2_filters
           imu_it++;
         }
 
+        // Find first imu value in range
         while (imu_it != imu_buffer_.end() && imu_it->stamp >= start_time) {
           imu_it++;
         }
