@@ -106,8 +106,8 @@ namespace erdc_pointcloud2_filters
       std::condition_variable cv_imu_stamp_;
       
       Eigen::Affine3d map2baselink_;
-      Eigen::Affine3d baselink2imu_;
-      Eigen::Affine3d baselink2lidar_;
+      Eigen::Affine3d imu2baselink_;
+      Eigen::Affine3d lidar2baselink_;
       boost::circular_buffer<ImuMeas> imu_buffer_;
 
       // dynamic reconfigure
@@ -162,8 +162,8 @@ namespace erdc_pointcloud2_filters
         ROS_INFO("  wait_for_tf_delay: %f", config_.wait_for_tf_delay);
 
         map2baselink_.setIdentity();
-        baselink2imu_.setIdentity();
-        baselink2lidar_.setIdentity();
+        imu2baselink_.setIdentity();
+        lidar2baselink_.setIdentity();
         imu_buffer_.set_capacity(config_.imu_buffer_size);
 
         first_imu_received_ = false;
@@ -216,6 +216,32 @@ namespace erdc_pointcloud2_filters
           return false;
         }
 
+        // Store lidar to baselink transform on first call
+        if(!first_lidar_received_)
+        {
+          try
+          { 
+            if(tfBuffer_.canTransform(config_.robot_frame_id, input_msg.header.frame_id, input_msg.header.stamp, ros::Duration(config_.wait_for_tf_delay)))
+            {
+              geometry_msgs::TransformStamped transform;
+              transform = tfBuffer_.lookupTransform(config_.robot_frame_id, input_msg.header.frame_id, input_msg.header.stamp);
+              lidar2baselink_ = tf2::transformToEigen(transform);
+            }
+            else
+            {
+              ROS_WARN_STREAM_THROTTLE(1.0, "  DeskewImu is waiting for transform from " << input_msg.header.frame_id << " to " << config_.robot_frame_id << " to become available.");
+              return false;
+            }
+          }
+          catch (tf2::TransformException &ex) 
+          {
+            ROS_WARN_STREAM_THROTTLE(1.0, "  DeskewImu Thread: " << ex.what());
+            return false;
+          }
+          
+          first_lidar_received_ = true;
+        }
+
         // Create timer
         ros::WallTime beginTime = ros::WallTime::now();
 
@@ -246,6 +272,7 @@ namespace erdc_pointcloud2_filters
         { 
           if(tfBuffer_.canTransform(config_.map_frame_id, input_msg.header.frame_id, input_msg.header.stamp, ros::Duration(config_.wait_for_tf_delay)))
           {
+            // Treat current position as zero so all corections are relative to current position
             geometry_msgs::TransformStamped transform;
             transform = tfBuffer_.lookupTransform(config_.map_frame_id, input_msg.header.frame_id, input_msg.header.stamp);
             Eigen::Affine3d affine = tf2::transformToEigen(transform);
@@ -306,7 +333,8 @@ namespace erdc_pointcloud2_filters
           uint64_t timePoint = input_msg.header.stamp.toNSec() + timeShift;
           uint32_t index = timestamps[timePoint];
 
-          Eigen::Matrix4d T = frames[index];
+          Eigen::Affine3d frame(frames[index]);
+          Eigen::Affine3d T = frame * lidar2baselink_;
           Eigen::Affine3f affine(T.cast<float>());
           point = affine * point;
 
@@ -368,7 +396,7 @@ namespace erdc_pointcloud2_filters
                                 imu_raw->angular_velocity.y,
                                 imu_raw->angular_velocity.z);
 
-        Eigen::Vector3d ang_vel_cg = baselink2imu_.rotation() * ang_vel;
+        Eigen::Vector3d ang_vel_cg = imu2baselink_.rotation() * ang_vel;
 
         imu->angular_velocity.x = ang_vel_cg[0];
         imu->angular_velocity.y = ang_vel_cg[1];
@@ -380,13 +408,13 @@ namespace erdc_pointcloud2_filters
                                   imu_raw->linear_acceleration.y,
                                   imu_raw->linear_acceleration.z);                                
 
-        Eigen::Vector3d lin_accel_cg = baselink2imu_.rotation() * lin_accel;      
+        Eigen::Vector3d lin_accel_cg = imu2baselink_.rotation() * lin_accel;      
 
         static Eigen::Vector3d ang_vel_cg_prev = ang_vel_cg;
 
         lin_accel_cg = lin_accel_cg
         // + ((ang_vel_cg - ang_vel_cg_prev) / dt).cross(-this->extrinsics.baselink2imu.t)
-        + ang_vel_cg.cross(ang_vel_cg.cross(-this->baselink2imu_.translation()));
+        + ang_vel_cg.cross(ang_vel_cg.cross(-this->imu2baselink_.translation()));
 
         imu->linear_acceleration.x = lin_accel_cg[0];
         imu->linear_acceleration.y = lin_accel_cg[1];
@@ -399,7 +427,7 @@ namespace erdc_pointcloud2_filters
       {
         if(imu_raw == nullptr) return;
 
-        // Store baselink to imu transform on first call
+        // Store imu to baselink transform on first call
         if(!first_imu_received_)
         {
           try
@@ -408,7 +436,7 @@ namespace erdc_pointcloud2_filters
             {
               geometry_msgs::TransformStamped transform;
               transform = tfBuffer_.lookupTransform(config_.robot_frame_id, imu_raw->header.frame_id, imu_raw->header.stamp);
-              baselink2imu_ = tf2::transformToEigen(transform);
+              imu2baselink_ = tf2::transformToEigen(transform);
             }
             else
             {
