@@ -70,7 +70,7 @@ namespace erdc_pointcloud2_filters
         f = [this](auto& config, auto level){ reconfigureCB(config, level); };
         dyn_server_->setCallback(f);
 
-        getParam("frame_id", config_.frame_id);
+        getParam("map_frame_id", config_.map_frame_id);
         getParam("field", config_.field);
         getParam("conversion", config_.conversion);
         getParam("frequency", config_.frequency);
@@ -79,9 +79,11 @@ namespace erdc_pointcloud2_filters
 
         intermediate_pub_ = pnh.template advertise<sensor_msgs::PointCloud2>("output", 10);
         
-        ROS_INFO("  Frame_id is: %s", config_.frame_id.c_str());
-        ROS_INFO("  Field is: %s", config_.field.c_str());
-        ROS_INFO("  conversion: %f", config_.conversion);
+        ROS_INFO("  map_frame_id is: %s", config_.map_frame_id.c_str());
+        ROS_INFO("  field is: %s", config_.field.c_str());
+        ROS_INFO("  conversion factor is: %f", config_.conversion);
+        ROS_INFO("  frequency is: %f", config_.frequency);
+        ROS_INFO("  wait_for_tf_delay: %f", config_.wait_for_tf_delay);
 
         return true;
       }
@@ -106,11 +108,14 @@ namespace erdc_pointcloud2_filters
         { 
           ros::Time startTime = output_msg.header.stamp;
           ros::Time endTime = output_msg.header.stamp + ros::Duration(1 / config_.frequency);
-          if(tfBuffer_.canTransform(config_.frame_id, output_msg.header.frame_id, endTime, ros::Duration(config_.wait_for_tf_delay)))
+          if(tfBuffer_.canTransform(config_.map_frame_id, output_msg.header.frame_id, endTime, ros::Duration(config_.wait_for_tf_delay)))
           {
             geometry_msgs::TransformStamped startTransform, endTransform;
-            startTransform = tfBuffer_.lookupTransform(config_.frame_id, output_msg.header.frame_id, startTime);
-            endTransform = tfBuffer_.lookupTransform(config_.frame_id, output_msg.header.frame_id, endTime);
+            startTransform = tfBuffer_.lookupTransform(config_.map_frame_id, output_msg.header.frame_id, startTime);
+            endTransform = tfBuffer_.lookupTransform(config_.map_frame_id, output_msg.header.frame_id, endTime);
+            
+            Eigen::Affine3d startPose = tf2::transformToEigen(startTransform);
+            Eigen::Affine3d endPose = tf2::transformToEigen(endTransform);
 
             // setup iterators
             sensor_msgs::PointCloud2Iterator<float> it_x(output_msg, "x");
@@ -119,36 +124,35 @@ namespace erdc_pointcloud2_filters
             sensor_msgs::PointCloud2Iterator<uint32_t> it_t(output_msg, config_.field);
 
             // transform to static frame at time for each point
-            for (; it_x != it_x.end() && it_y != it_y.end() && it_z != it_z.end(); ++it_x, ++it_y, ++it_z, ++it_t)
+            for (; it_x != it_x.end() && it_y != it_y.end() && it_z != it_z.end() && it_t != it_t.end(); ++it_x, ++it_y, ++it_z, ++it_t)
             {
-              geometry_msgs::PointStamped pt_original, pt_transformed;
-              pt_original.point.x = *it_x;
-              pt_original.point.y = *it_y;
-              pt_original.point.z = *it_z;
-              
+              Eigen::Vector3f point;
+              point[0] = *it_x;
+              point[1] = *it_y;
+              point[2] = *it_z;
               uint32_t time = *it_t;
-              ros::Duration timeshift = ros::Duration(0.0, config_.conversion * time);
-              ros::Time timestamp = output_msg.header.stamp + timeshift;
-              pt_original.header.stamp = timestamp;
+              
+              // Get Transform
+              uint32_t timeShift = config_.conversion * (double)time;
+              uint64_t timePoint = output_msg.header.stamp.toNSec() + timeShift;
+              Eigen::Matrix4d transform = interpolateTransform(startPose, endPose, startTime.toNSec(), endTime.toNSec(), timePoint);
+              Eigen::Affine3f affine(transform.cast<float>());
+              point = affine * point;
 
-              geometry_msgs::TransformStamped transform;
-              transform = interpolateTransform(startTransform, endTransform, timestamp);
-              tf2::doTransform(pt_original, pt_transformed, transform);
-
-              *it_x = pt_transformed.point.x;
-              *it_y = pt_transformed.point.y;
-              *it_z = pt_transformed.point.z;
+              *it_x = point[0];
+              *it_y = point[1];
+              *it_z = point[2];
               *it_t = 0.0;
             }
             //transform back to sensor frame at time in header
             geometry_msgs::TransformStamped transform;
-            transform = tfBuffer_.lookupTransform(output_msg.header.frame_id, config_.frame_id, output_msg.header.stamp);
+            transform = tfBuffer_.lookupTransform(output_msg.header.frame_id, config_.map_frame_id, output_msg.header.stamp);
             
             tf2::doTransform(output_msg, output_msg, transform);
           }
           else
           {
-            ROS_WARN_STREAM("  DeskewTF is waiting for transform from " << input_msg.header.frame_id << " to " << config_.frame_id << " to become available.");
+            ROS_WARN_STREAM("  DeskewTF is waiting for transform from " << input_msg.header.frame_id << " to " << config_.map_frame_id << " to become available.");
             return false;
           }
         }
@@ -170,37 +174,52 @@ namespace erdc_pointcloud2_filters
         return true;
       }
 
-      geometry_msgs::TransformStamped interpolateTransform(const geometry_msgs::TransformStamped &one, const geometry_msgs::TransformStamped &two, const ros::Time time)
+      geometry_msgs::TransformStamped interpolateTransform(const geometry_msgs::TransformStamped &startTransform, const geometry_msgs::TransformStamped &endTransform, const ros::Time time)
       {
         geometry_msgs::TransformStamped output;
-        
-        if( two.header.stamp == one.header.stamp )
-        {
-          output = two;
-          return output;
-        }
-        //Calculate the ratio
-        tf2Scalar ratio = (time - one.header.stamp).toSec() / (two.header.stamp - one.header.stamp).toSec();
 
-        //Interpolate translation
-        tf2::Vector3 translation, translation1, translation2;
-        tf2::convert(one.transform.translation, translation1);
-        tf2::convert(two.transform.translation, translation2);
-        translation.setInterpolate3(translation1, translation2, ratio);
-        tf2::convert(translation, output.transform.translation);
+        //Calculate the ratio
+        tf2Scalar ratio = (time - startTransform.header.stamp).toSec() / (endTransform.header.stamp - startTransform.header.stamp).toSec();
 
         //Interpolate rotation
-        tf2::Quaternion rotation, rotation1, rotation2;
-        tf2::convert(one.transform.rotation, rotation1);
-        tf2::convert(two.transform.rotation, rotation2);
-        rotation = tf2::slerp(rotation1, rotation2, ratio);
+        tf2::Quaternion rotation, rotationStart, rotationEnd;
+        tf2::convert(startTransform.transform.rotation, rotationStart);
+        tf2::convert(endTransform.transform.rotation, rotationEnd);
+        rotation = tf2::slerp(rotationStart, rotationEnd, ratio);
         tf2::convert(rotation, output.transform.rotation);
 
+        //Interpolate translation
+        tf2::Vector3 translation, translationStart, translationEnd;
+        tf2::convert(startTransform.transform.translation, translationStart);
+        tf2::convert(endTransform.transform.translation, translationEnd);
+        translation.setInterpolate3(translationStart, translationEnd, ratio);
+        tf2::convert(translation, output.transform.translation);
+
         output.header.stamp = time;
-        output.header.frame_id = one.header.frame_id;
-        output.child_frame_id = one.child_frame_id;
+        output.header.frame_id = startTransform.header.frame_id;
+        output.child_frame_id = startTransform.child_frame_id;
 
         return output;
+      }
+
+      Eigen::Matrix4d interpolateTransform(const Eigen::Affine3d &startPose, const Eigen::Affine3d &endPose, std::uint64_t startTime, std::uint64_t endTime, std::uint64_t time)
+      {
+        //Calculate the ratio
+        double ratio1 = (double)(time - startTime) / (double)(endTime - startTime);
+        double ratio2 = 1.0 - ratio1;
+
+        // Interpolate
+        Eigen::Quaterniond q1(startPose.rotation()); 
+        Eigen::Quaterniond q2(endPose.rotation());
+        Eigen::Quaterniond q = q1.slerp(ratio1, q2);
+    
+        Eigen::Vector3d p = startPose.translation() * ratio2 + endPose.translation() * ratio1;
+        
+        Eigen::Matrix4d T = Eigen::Matrix4d::Identity();
+        T.block(0, 0, 3, 3) = q.toRotationMatrix();
+        T.block(0, 3, 3, 1) = p;
+
+        return T;
       }
 
   };

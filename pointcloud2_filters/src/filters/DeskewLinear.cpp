@@ -72,7 +72,7 @@ namespace erdc_pointcloud2_filters
         f = [this](auto& config, auto level){ reconfigureCB(config, level); };
         dyn_server_->setCallback(f);
 
-        getParam("frame_id", config_.frame_id);
+        getParam("map_frame_id", config_.map_frame_id);
         getParam("field", config_.field);
         getParam("conversion", config_.conversion);
         getParam("frequency", config_.frequency);
@@ -81,9 +81,11 @@ namespace erdc_pointcloud2_filters
 
         intermediate_pub_ = pnh.template advertise<sensor_msgs::PointCloud2>("output", 10);
         
-        ROS_INFO("  Frame_id is: %s", config_.frame_id.c_str());
-        ROS_INFO("  Field is: %s", config_.field.c_str());
-        ROS_INFO("  conversion: %f", config_.conversion);
+        ROS_INFO("  map_frame_id is: %s", config_.map_frame_id.c_str());
+        ROS_INFO("  field is: %s", config_.field.c_str());
+        ROS_INFO("  conversion factor is: %f", config_.conversion);
+        ROS_INFO("  frequency is: %f", config_.frequency);
+        ROS_INFO("  wait_for_tf_delay: %f", config_.wait_for_tf_delay);
 
         return true;
       }
@@ -109,13 +111,15 @@ namespace erdc_pointcloud2_filters
         { 
           ros::Time startTime = output_msg.header.stamp;
           ros::Time endTime = output_msg.header.stamp + ros::Duration(1 / config_.frequency);
-          if(tfBuffer_.canTransform(config_.frame_id, output_msg.header.frame_id, endTime, ros::Duration(config_.wait_for_tf_delay)))
+          if(tfBuffer_.canTransform(config_.map_frame_id, output_msg.header.frame_id, endTime, ros::Duration(config_.wait_for_tf_delay)))
           {
             geometry_msgs::TransformStamped startTransform, endTransform;
             startTransform.header = output_msg.header;
             startTransform.child_frame_id = output_msg.header.frame_id;
-            endTransform = tfBuffer_.lookupTransform(output_msg.header.frame_id, startTime, output_msg.header.frame_id, endTime, config_.frame_id);
+            endTransform = tfBuffer_.lookupTransform(output_msg.header.frame_id, startTime, output_msg.header.frame_id, endTime, config_.map_frame_id);
 
+            Eigen::Affine3d startPose = tf2::transformToEigen(startTransform);
+            Eigen::Affine3d endPose = tf2::transformToEigen(endTransform);
 
             // create map of field offsets for easy access
             std::map<std::string, uint32_t> offset;
@@ -128,43 +132,39 @@ namespace erdc_pointcloud2_filters
             for(int i=0; i < output_msg.height * output_msg.width; i++)
             {
               // Copy cloud data into local memory
-              uint32_t time;
-              float x, y, z;
               uint64_t point_index = i * output_msg.point_step;
+              float* x = reinterpret_cast<float*>(&output_msg.data[point_index + offset["x"]]);
+              float* y = reinterpret_cast<float*>(&output_msg.data[point_index + offset["y"]]);
+              float* z = reinterpret_cast<float*>(&output_msg.data[point_index + offset["z"]]);
+              uint32_t* time = reinterpret_cast<uint32_t*>(&output_msg.data[point_index + offset[config_.field]]);
 
-              std::memcpy(&x, &output_msg.data[point_index + offset["x"]], sizeof(float));
-              std::memcpy(&y, &output_msg.data[point_index + offset["y"]], sizeof(float));
-              std::memcpy(&z, &output_msg.data[point_index + offset["z"]], sizeof(float));
-              std::memcpy(&time, &output_msg.data[point_index + offset[config_.field]], sizeof(uint32_t));
+              Eigen::Vector3f point;
+              point[0] = *x;
+              point[1] = *y;
+              point[2] = *z;
 
-              geometry_msgs::PointStamped pt_original, pt_transformed;
-              pt_original.point.x = x;
-              pt_original.point.y = y;
-              pt_original.point.z = z;            
+              // Get Transform
+              uint32_t timeShift = config_.conversion * (double)*time;
+              uint64_t timePoint = output_msg.header.stamp.toNSec() + timeShift;
+              Eigen::Matrix4d transform = interpolateTransform(startPose, endPose, startTime.toNSec(), endTime.toNSec(), timePoint);
+              Eigen::Affine3f affine(transform.cast<float>());
+              point = affine * point;
 
-              // Transform
-              ros::Duration timeshift = ros::Duration(0.0, config_.conversion * time);
-              ros::Time timestamp = output_msg.header.stamp + timeshift;
-              pt_original.header.stamp = timestamp;
-
-              geometry_msgs::TransformStamped transform = interpolateTransform(startTransform, endTransform, timestamp);
-              tf2::doTransform(pt_original, pt_transformed, transform);
-
-              // Copy transformed points back into cloud data
-              x = pt_original.point.x;
-              y = pt_original.point.y;
-              z = pt_original.point.z;
-              time = 0;
+             // Copy transformed points back into cloud data
+             *x = point[0];
+             *y = point[1];
+             *z = point[2];
+             *time = 0.0;
               
-              std::memcpy(&output_msg.data[point_index + offset["x"]], &x, sizeof(float));
-              std::memcpy(&output_msg.data[point_index + offset["y"]], &y, sizeof(float));
-              std::memcpy(&output_msg.data[point_index + offset["z"]], &z, sizeof(float));
-              std::memcpy(&output_msg.data[point_index + offset[config_.field]], &time, sizeof(uint32_t));
+              std::memcpy(&output_msg.data[point_index + offset["x"]], x, sizeof(float));
+              std::memcpy(&output_msg.data[point_index + offset["y"]], y, sizeof(float));
+              std::memcpy(&output_msg.data[point_index + offset["z"]], z, sizeof(float));
+              std::memcpy(&output_msg.data[point_index + offset[config_.field]], time, sizeof(uint32_t));
             }
           }
           else
           {
-            ROS_WARN_STREAM("  DeskewLinear is waiting for transform from " << input_msg.header.frame_id << " to " << config_.frame_id << " to become available.");
+            ROS_WARN_STREAM("  DeskewLinear is waiting for transform from " << input_msg.header.frame_id << " to " << config_.map_frame_id << " to become available.");
             // output_msg = input_msg;
             return false;
           }
@@ -190,33 +190,9 @@ namespace erdc_pointcloud2_filters
       geometry_msgs::TransformStamped interpolateTransform(const geometry_msgs::TransformStamped &startTransform, const geometry_msgs::TransformStamped &endTransform, const ros::Time time)
       {
         geometry_msgs::TransformStamped output;
-        
-        if( time == startTransform.header.stamp )
-        {
-          output = startTransform;
-          return output;
-        }
-        else if( time == endTransform.header.stamp )
-        {
-          output = endTransform;
-          return output;
-        }
-        else if( endTransform.header.stamp <= startTransform.header.stamp )
-        {
-          output = startTransform;
-          return output;
-        }
-
 
         //Calculate the ratio
         tf2Scalar ratio = (time - startTransform.header.stamp).toSec() / (endTransform.header.stamp - startTransform.header.stamp).toSec();
-
-        //Interpolate translation
-        tf2::Vector3 translation, translationStart, translationEnd;
-        tf2::convert(startTransform.transform.translation, translationStart);
-        tf2::convert(endTransform.transform.translation, translationEnd);
-        translation.setInterpolate3(translationStart, translationEnd, ratio);
-        tf2::convert(translation, output.transform.translation);
 
         //Interpolate rotation
         tf2::Quaternion rotation, rotationStart, rotationEnd;
@@ -225,11 +201,38 @@ namespace erdc_pointcloud2_filters
         rotation = tf2::slerp(rotationStart, rotationEnd, ratio);
         tf2::convert(rotation, output.transform.rotation);
 
+        //Interpolate translation
+        tf2::Vector3 translation, translationStart, translationEnd;
+        tf2::convert(startTransform.transform.translation, translationStart);
+        tf2::convert(endTransform.transform.translation, translationEnd);
+        translation.setInterpolate3(translationStart, translationEnd, ratio);
+        tf2::convert(translation, output.transform.translation);
+
         output.header.stamp = time;
         output.header.frame_id = startTransform.header.frame_id;
         output.child_frame_id = startTransform.child_frame_id;
 
         return output;
+      }
+
+      Eigen::Matrix4d interpolateTransform(const Eigen::Affine3d &startPose, const Eigen::Affine3d &endPose, std::uint64_t startTime, std::uint64_t endTime, std::uint64_t time)
+      {
+        //Calculate the ratio
+        double ratio1 = (double)(time - startTime) / (double)(endTime - startTime);
+        double ratio2 = 1.0 - ratio1;
+
+        // Interpolate
+        Eigen::Quaterniond q1(startPose.rotation()); 
+        Eigen::Quaterniond q2(endPose.rotation());
+        Eigen::Quaterniond q = q1.slerp(ratio1, q2);
+    
+        Eigen::Vector3d p = startPose.translation() * ratio2 + endPose.translation() * ratio1;
+        
+        Eigen::Matrix4d T = Eigen::Matrix4d::Identity();
+        T.block(0, 0, 3, 3) = q.toRotationMatrix();
+        T.block(0, 3, 3, 1) = p;
+
+        return T;
       }
 
   };

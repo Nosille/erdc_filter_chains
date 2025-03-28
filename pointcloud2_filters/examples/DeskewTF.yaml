@@ -1,10 +1,10 @@
 
 output_queue_size: 100
 pointcloud2_filter_chain:
-- name: deskewTf
+- name: deskewTF
   type: erdc_pointcloud2_filters/DeskewTF
   params:
-    frame_id: odom
+    map_frame_id: odom
     field: t
     conversion: 1.0
-    frequency: 10.0    
+    frequency: 10.0

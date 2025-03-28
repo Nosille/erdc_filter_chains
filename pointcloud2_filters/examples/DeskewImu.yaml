@@ -6,7 +6,12 @@ pointcloud2_filter_chain:
   params:
     map_frame_id: odom
     robot_frame_id: base_footprint
-    imu_topic: "/sensors/imu/sensor1/imu/data"
-    odom_topic: "/localization/odometry/odom"
     field: t
     conversion: 1.0
+    frequency: 10.0
+    
+    imu_topic: "/sensors/imu/sensor1/imu/data"
+    imu_buffer_size: 2000
+    gravity: 9.80665
+    
+

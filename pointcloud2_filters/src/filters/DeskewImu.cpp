@@ -94,17 +94,14 @@ namespace erdc_pointcloud2_filters
       // uint32_t first_scan_stamp_;
       uint64_t prev_scan_stamp_;
       uint64_t current_scan_stamp_;
-      uint64_t avg_scan_stamp_;
       
       // Eigen::Matrix4d T_;
       Pose prevPose_;
       Pose currentPose_;
-      Pose avgPose_;
       ImuMeas imu_meas_;
       Eigen::Matrix3d imu_accel_sm_;
 
       // Geo geo_;
-      std::mutex mtx_state_;
       std::mutex mtx_imu_;
       std::condition_variable cv_imu_stamp_;
       
@@ -141,24 +138,28 @@ namespace erdc_pointcloud2_filters
         f = [this](auto& config, auto level){ reconfigureCB(config, level); };
         dyn_server_->setCallback(f);
 
-        getParam("imu_topic", imu_topic_);
-        getParam("imu_buffer_size", config_.imu_buffer_size);
-        getParam("robot_frame_id", config_.robot_frame_id);
         getParam("map_frame_id", config_.map_frame_id);
+        getParam("robot_frame_id", config_.robot_frame_id);
         getParam("field", config_.field);
         getParam("conversion", config_.conversion);
         getParam("frequency", config_.frequency);
+        getParam("wait_for_tf_delay", config_.wait_for_tf_delay);
+
+        getParam("imu_topic", imu_topic_);
+        getParam("imu_buffer_size", config_.imu_buffer_size);
         getParam("gravity", config_.gravity);
-        getParam("wait_for_tf_delay", config_.wait_for_tf_delay);        
+
         dyn_server_->updateConfig(config_);
 
         imu_sub_ = pnh.template subscribe<sensor_msgs::Imu>(imu_topic_, 1000, boost::bind(&DeskewImu::callbackImu, this, _1));
         intermediate_pub_ = pnh.template advertise<sensor_msgs::PointCloud2>("output", 10);
         
-        ROS_INFO("  Map frame id is: %s", config_.map_frame_id.c_str());
-        ROS_INFO("  Robot frame id is: %s", config_.robot_frame_id.c_str());
-        ROS_INFO("  Field is: %s", config_.field.c_str());
-        ROS_INFO("  conversion: %f", config_.conversion);
+        ROS_INFO("  map frame id is: %s", config_.map_frame_id.c_str());
+        ROS_INFO("  robot frame id is: %s", config_.robot_frame_id.c_str());
+        ROS_INFO("  field is: %s", config_.field.c_str());
+        ROS_INFO("  conversion factor is: %f", config_.conversion);
+        ROS_INFO("  frequency is: %f", config_.frequency);
+        ROS_INFO("  wait_for_tf_delay: %f", config_.wait_for_tf_delay);
 
         map2baselink_.setIdentity();
         baselink2imu_.setIdentity();
@@ -171,15 +172,12 @@ namespace erdc_pointcloud2_filters
         
         first_imu_stamp_ = 0;
         prev_imu_stamp_ = 0;
-        // first_scan_stamp_ = 0;
         prev_scan_stamp_ = 0;
 
         state_.b.accel = Eigen::Vector3d(0., 0., 0.);
         state_.b.gyro = Eigen::Vector3d(0., 0., 0.);
         imu_accel_sm_ = Eigen::Matrix3d::Identity();
 
-        // T_ = Eigen::Matrix4d::Identity();
-        // T_prior_ = Eigen::Matrix4d::Identity();
         prevPose_.p = Eigen::Vector3d(0., 0., 0.);
         prevPose_.q = Eigen::Quaterniond(1., 0., 0., 0.);
         prevPose_.v = Eigen::Vector3d(0., 0., 0.);
@@ -187,10 +185,6 @@ namespace erdc_pointcloud2_filters
         currentPose_.p = Eigen::Vector3d(0., 0., 0.);
         currentPose_.q = Eigen::Quaterniond(1., 0., 0., 0.);
         currentPose_.v = Eigen::Vector3d(0., 0., 0.);
-
-        avgPose_.p = Eigen::Vector3d(0., 0., 0.);
-        avgPose_.q = Eigen::Quaterniond(1., 0., 0., 0.);
-        avgPose_.v = Eigen::Vector3d(0., 0., 0.);
 
         imu_meas_.stamp = 0;
         imu_meas_.ang_vel[0] = 0.;
@@ -256,21 +250,10 @@ namespace erdc_pointcloud2_filters
             transform = tfBuffer_.lookupTransform(config_.map_frame_id, input_msg.header.frame_id, input_msg.header.stamp);
             Eigen::Affine3d affine = tf2::transformToEigen(transform);
             double dt = (input_msg.header.stamp.toNSec() - prev_scan_stamp_) * 1e-9f;
-
             current_scan_stamp_ = input_msg.header.stamp.toNSec(); 
-            currentPose_.q = affine.rotation();
-            currentPose_.p = affine.translation();
-            currentPose_.v = (affine.translation() - prevPose_.p) / dt;
-
-            avg_scan_stamp_ = (prev_scan_stamp_ + current_scan_stamp_) / 2.0; 
-            avgPose_.q = prevPose_.q.slerp(0.5, currentPose_.q);
-            avgPose_.p = (prevPose_.p + currentPose_.p) / 2.0;
-            avgPose_.v = affine.rotation().inverse() * currentPose_.v;
-
-            avg_scan_stamp_ = (prev_scan_stamp_ + current_scan_stamp_) / 2.0; 
-            avgPose_.q = Eigen::Quaterniond(1., 0., 0., 0.);
-            avgPose_.p = Eigen::Vector3d(0., 0., 0.);
-            avgPose_.v = affine.rotation().inverse() * ((affine.translation() - prevPose_.p) / dt);            
+            currentPose_.q = Eigen::Quaterniond(1., 0., 0., 0.);
+            currentPose_.p = Eigen::Vector3d(0., 0., 0.);
+            currentPose_.v = affine.rotation().inverse() * ((affine.translation() - prevPose_.p) / dt);            
           }
           else
           {
@@ -287,7 +270,7 @@ namespace erdc_pointcloud2_filters
         // Create poses for each timestamp from IMU priors
         std::vector<Eigen::Matrix4d, Eigen::aligned_allocator<Eigen::Matrix4d>> frames;
         // frames = integrateImu(prev_scan_stamp_, prevPose_.q, prevPose_.p, prevPose_.v, timestamps);
-        frames = integrateImu(avg_scan_stamp_, avgPose_.q, avgPose_.p, avgPose_.v, timestamps);
+        frames = integrateImu(current_scan_stamp_, currentPose_.q, currentPose_.p, currentPose_.v, timestamps);
 
         // if there are no frames between the start and end of the sweep
         // that probably means that there's a sync issue
@@ -301,52 +284,36 @@ namespace erdc_pointcloud2_filters
           return false;
         }
 
-        //transform
-        try
-        { 
-            // Loop through points and transform to start time
-            for(int i=0; i < input_msg.height * input_msg.width; i++)
-            {
-              // Copy cloud data into local memory
-              uint32_t time;
-              Eigen::Vector3f point;
-              uint64_t point_index = i * input_msg.point_step;
+        // setup iterators
+        sensor_msgs::PointCloud2Iterator<float> it_x(output_msg, "x");
+        sensor_msgs::PointCloud2Iterator<float> it_y(output_msg, "y");
+        sensor_msgs::PointCloud2Iterator<float> it_z(output_msg, "z");
+        sensor_msgs::PointCloud2Iterator<uint32_t> it_t(output_msg, config_.field);
 
-              // Get Point
-              std::memcpy(&point[0], &input_msg.data[point_index + offset["x"]], sizeof(float));
-              std::memcpy(&point[1], &input_msg.data[point_index + offset["y"]], sizeof(float));
-              std::memcpy(&point[2], &input_msg.data[point_index + offset["z"]], sizeof(float));
-              std::memcpy(&time, &input_msg.data[point_index + offset[config_.field]], sizeof(uint32_t));
-              
-              // Get Transform
-              uint32_t timeShift = config_.conversion * (double)time;
-              uint64_t timePoint = input_msg.header.stamp.toNSec() + timeShift;
-              ros::Time timeROS;
-              timeROS.fromNSec(timePoint);
-              uint32_t index = timestamps[timePoint];
-
-              Eigen::Matrix4d T = frames[index];// * this->extrinsics.baselink2lidar_T;
-              Eigen::Affine3f affine(T.cast<float>());
-              point = affine * point;
-              time = 0.0;
-
-              // Set Point
-              std::memcpy(&output_msg.data[point_index + offset["x"]], &point[0], sizeof(float));
-              std::memcpy(&output_msg.data[point_index + offset["y"]], &point[1], sizeof(float));
-              std::memcpy(&output_msg.data[point_index + offset["z"]], &point[2], sizeof(float));
-              std::memcpy(&output_msg.data[point_index + offset[config_.field]], &time, sizeof(uint32_t));
-            }
-        }
-        catch (tf2::TransformException &ex) 
+        // transform at time for each point
+        for (; it_x != it_x.end() && it_y != it_y.end() && it_z != it_z.end() && it_t != it_t.end(); ++it_x, ++it_y, ++it_z, ++it_t)
         {
-          ROS_WARN_STREAM("  DeskewImu Thread: " << ex.what());
-          output_msg = input_msg;
+          uint32_t time;
+          Eigen::Vector3f point;
 
-          prev_scan_stamp_ = output_msg.header.stamp.toNSec();          
-          prevPose_.p = Eigen::Vector3d(0., 0., 0.);
-          prevPose_.q = Eigen::Quaterniond(1., 0., 0., 0.);
-          prevPose_.v = Eigen::Vector3d(0., 0., 0.);          
-          return false;
+          point[0] = *it_x;
+          point[1] = *it_y;
+          point[2] = *it_z;
+          time = *it_t;
+
+          // Get Transform
+          uint32_t timeShift = config_.conversion * (double)time;
+          uint64_t timePoint = input_msg.header.stamp.toNSec() + timeShift;
+          uint32_t index = timestamps[timePoint];
+
+          Eigen::Matrix4d T = frames[index];
+          Eigen::Affine3f affine(T.cast<float>());
+          point = affine * point;
+
+          *it_x = point[0];
+          *it_y = point[1];
+          *it_z = point[2];
+          *it_t = 0.0;
         }
 
         // publish here for debug purposes
@@ -427,103 +394,6 @@ namespace erdc_pointcloud2_filters
 
         return imu;
       }
-
-      // void propagateState() 
-      // {
-      //   // Lock thread to prevent state from being accessed by UpdateState
-      //   std::lock_guard<std::mutex> lock( mtx_state_ );
-
-      //   double dt = (double)imu_meas_.dt * 1e-9;
-
-      //   Eigen::Quaterniond qhat = state_.q, omega;
-      //   Eigen::Vector3d world_accel;
-
-      //   // Transform accel from body to world frame
-      //   world_accel = qhat._transformVector(imu_meas_.lin_accel);
-
-      //   // Accel propogation
-      //   state_.p[0] += state_.v.lin.w[0]*dt + 0.5*dt*dt*world_accel[0];
-      //   state_.p[1] += state_.v.lin.w[1]*dt + 0.5*dt*dt*world_accel[1];
-      //   state_.p[2] += state_.v.lin.w[2]*dt + 0.5*dt*dt*(world_accel[2] - config_.gravity);
-
-      //   state_.v.lin.w[0] += world_accel[0]*dt;
-      //   state_.v.lin.w[1] += world_accel[1]*dt;
-      //   state_.v.lin.w[2] += (world_accel[2] - config_.gravity)*dt;
-      //   state_.v.lin.b = state_.q.toRotationMatrix().inverse() * state_.v.lin.w;
-
-      //   // Gyro propogation
-      //   omega.w() = 0;
-      //   omega.vec() = imu_meas_.ang_vel;
-      //   Eigen::Quaterniond tmp = qhat * omega;
-      //   state_.q.w() += 0.5 * dt * tmp.w();
-      //   state_.q.vec() += 0.5 * dt * tmp.vec();
-
-      //   // Ensure quaternion is properly normalized
-      //   state_.q.normalize();
-
-      //   state_.v.ang.b = imu_meas_.ang_vel;
-      //   state_.v.ang.w = state_.q.toRotationMatrix() * state_.v.ang.b;
-      // }
-
-      // void dlio::OdomNode::updateState() {
-
-      //   // Lock thread to prevent state from being accessed by PropagateState
-      //   std::lock_guard<std::mutex> lock( mtx_state_ );
-      
-      //   Eigen::Vector3d pin = this->lidarPose.p;
-      //   Eigen::Quaterniond qin = this->lidarPose.q;
-      //   double dt = this->scan_stamp - this->prev_scan_stamp;
-      
-      //   Eigen::Quaternionf qe, qhat, qcorr;
-      //   qhat = this->state.q;
-      
-      //   // Constuct error quaternion
-      //   qe = qhat.conjugate()*qin;
-      
-      //   double sgn = 1.;
-      //   if (qe.w() < 0) {
-      //     sgn = -1;
-      //   }
-      
-      //   // Construct quaternion correction
-      //   qcorr.w() = 1 - abs(qe.w());
-      //   qcorr.vec() = sgn*qe.vec();
-      //   qcorr = qhat * qcorr;
-      
-      //   Eigen::Vector3f err = pin - this->state.p;
-      //   Eigen::Vector3f err_body;
-      
-      //   err_body = qhat.conjugate()._transformVector(err);
-      
-      //   double abias_max = this->geo_abias_max_;
-      //   double gbias_max = this->geo_gbias_max_;
-      
-      //   // Update accel bias
-      //   this->state.b.accel -= dt * this->geo_Kab_ * err_body;
-      //   this->state.b.accel = this->state.b.accel.array().min(abias_max).max(-abias_max);
-      
-      //   // Update gyro bias
-      //   this->state.b.gyro[0] -= dt * this->geo_Kgb_ * qe.w() * qe.x();
-      //   this->state.b.gyro[1] -= dt * this->geo_Kgb_ * qe.w() * qe.y();
-      //   this->state.b.gyro[2] -= dt * this->geo_Kgb_ * qe.w() * qe.z();
-      //   this->state.b.gyro = this->state.b.gyro.array().min(gbias_max).max(-gbias_max);
-      
-      //   // Update state
-      //   this->state.p += dt * this->geo_Kp_ * err;
-      //   this->state.v.lin.w += dt * this->geo_Kv_ * err;
-      
-      //   this->state.q.w() += dt * this->geo_Kq_ * qcorr.w();
-      //   this->state.q.x() += dt * this->geo_Kq_ * qcorr.x();
-      //   this->state.q.y() += dt * this->geo_Kq_ * qcorr.y();
-      //   this->state.q.z() += dt * this->geo_Kq_ * qcorr.z();
-      //   this->state.q.normalize();
-      
-      //   // store previous pose, orientation, and velocity
-      //   this->geo.prev_p = this->state.p;
-      //   this->geo.prev_q = this->state.q;
-      //   this->geo.prev_vel = this->state.v.lin.w;
-      
-      // }
 
       void callbackImu(const sensor_msgs::Imu::ConstPtr& imu_raw) 
       {
