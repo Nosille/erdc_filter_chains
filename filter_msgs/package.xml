@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>erdc_filter_msgs</name>
+  <version>2.0.0</version>
+  <description>Custom ROS Messages For Use in Filter Changes</description>
+
+  <maintainer email="Charles.C.Ellison@erdc.dren.mil">Charles Ellison</maintainer>
+  <author email="Charles.C.Ellison@erdc.dren.mil">Charles Ellison</author>
+  <url type="website">https://www.erdc.usace.army.mil/</url>
+  <license>MIT</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+  <build_depend>message_generation</build_depend>
+  <exec_depend>message_runtime</exec_depend>
+  
+  <depend>std_msgs</depend>
+  <depend>sensor_msgs</depend>
+  <depend>geometry_msgs</depend>
+</package>
