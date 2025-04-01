@@ -65,15 +65,18 @@ protected:
 
 }
 
-#define DECLARE_SENSOR_FILTER_BASE(TYPE, BASE, CONFIG) \
+#define DECLARE_SENSOR_FILTER_BASE(PKG, TYPE, BASE, CONFIG) \
 namespace erdc_filter_chains \
 { \
-class TYPE ## FilterChainNodelet : public FilterChainNodelet<sensor_msgs::TYPE, BASE> \
+class TYPE ## FilterChainNodelet : public FilterChainNodelet<PKG::TYPE, BASE> \
 { \
   public: TYPE ## FilterChainNodelet() : FilterChainNodelet(CONFIG "_filter_chain") {} \
 }; \
 }\
 PLUGINLIB_EXPORT_CLASS(erdc_filter_chains::TYPE ## FilterChainNodelet, nodelet::Nodelet)
 
+#define DECLARE_SENSOR_FILTER_PKG(PKG, TYPE, CONFIG) \
+DECLARE_SENSOR_FILTER_BASE(PKG, TYPE, erdc_filter_chains::FilterChainBase<PKG::TYPE>, CONFIG)
+
 #define DECLARE_SENSOR_FILTER(TYPE, CONFIG) \
-DECLARE_SENSOR_FILTER_BASE(TYPE, erdc_filter_chains::FilterChainBase<sensor_msgs::TYPE>, CONFIG)
+DECLARE_SENSOR_FILTER_BASE(sensor_msgs, TYPE, erdc_filter_chains::FilterChainBase<sensor_msgs::TYPE>, CONFIG)

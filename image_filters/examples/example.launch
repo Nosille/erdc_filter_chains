@@ -1,0 +1,12 @@
+<launch>
+    <arg name="type" />
+    <arg name="path"  default="$(dirname)"/>
+    <arg name="input_topic" default="/vision/camera0/image_color"/>
+    <arg name="output_topic" default="$(arg input_topic)"/>    
+
+    <node pkg="erdc_filter_chains" type="imageandinfo" output="screen" ns="example" name="image_and_info_filter">
+        <remap from="~input" to="$(arg input_topic)" />
+        <!-- <remap from="~output" to="$(arg output_topic)" /> -->
+        <rosparam command="load" file="$(arg path)/$(arg type).yaml" subst_value="true"/>
+    </node>
+</launch>

@@ -1,0 +1,18 @@
+<class_libraries>
+    <library path="lib/liberdc_image_and_info_filters">
+        <class name="erdc_image_and_info_filters/Rectify" 
+               type="erdc_image_and_info_filters::Rectify" 
+               base_class_type="filters::FilterBase<erdc_filter_msgs::ImageAndInfo>">
+            <description>
+                This filter rectifies images.
+            </description>
+        </class>
+        <class name="erdc_image_and_info_filters/Resize" 
+               type="erdc_image_and_info_filters::Resize" 
+               base_class_type="filters::FilterBase<erdc_filter_msgs::ImageAndInfo>">
+            <description>
+                This filter rectifies images.
+            </description>
+        </class>
+    </library>
+</class_libraries>

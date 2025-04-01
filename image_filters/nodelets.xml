@@ -1,0 +1,7 @@
+<library path="lib/libimage_and_info_filters_nodelets">
+  <class name="image_and_info_filters/image_and_info_filter_chain" type="ImageAndInfoFilterChainNodelet" base_class_type="nodelet::Nodelet">
+    <description>
+      Modify images.
+    </description>
+  </class>
+</library>

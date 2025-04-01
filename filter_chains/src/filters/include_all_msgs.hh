@@ -14,10 +14,12 @@
 #include <sensor_msgs/Range.h>
 #include <sensor_msgs/RelativeHumidity.h>
 #include <sensor_msgs/Temperature.h>
+#include <erdc_filter_msgs/ImageAndInfo.h>
 
 #define REGISTER_ALL_MSG_FILTER(filter) \
 PLUGINLIB_EXPORT_CLASS(filter<sensor_msgs::CompressedImage>, filters::FilterBase<sensor_msgs::CompressedImage>) \
 PLUGINLIB_EXPORT_CLASS(filter<sensor_msgs::Image>, filters::FilterBase<sensor_msgs::Image>) \
+PLUGINLIB_EXPORT_CLASS(filter<erdc_filter_msgs::ImageAndInfo>, filters::FilterBase<erdc_filter_msgs::ImageAndInfo>) \
 PLUGINLIB_EXPORT_CLASS(filter<sensor_msgs::Imu>, filters::FilterBase<sensor_msgs::Imu>) \
 PLUGINLIB_EXPORT_CLASS(filter<sensor_msgs::Joy>, filters::FilterBase<sensor_msgs::Joy>) \
 PLUGINLIB_EXPORT_CLASS(filter<sensor_msgs::LaserScan>, filters::FilterBase<sensor_msgs::LaserScan>) \

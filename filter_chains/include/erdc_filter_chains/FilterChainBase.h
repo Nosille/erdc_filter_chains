@@ -29,6 +29,8 @@
  */
 
 #include <ros/ros.h>
+#include <erdc_filter_msgs/ImageAndInfo.h>
+#include <image_transport/image_transport.h>
 
 #if ROS_VERSION_MINIMUM(1, 15, 0)
 #include <filters/filter_chain.hpp>
@@ -104,6 +106,85 @@ class FilterChainBase
     ROS_DEBUG_STREAM("Filtering took " << (ros::WallTime::now() - start).toSec() << " s.");
     return true;
   }
+};
+
+template<>
+class FilterChainBase <erdc_filter_msgs::ImageAndInfo>
+{
+  protected: std::shared_ptr<image_transport::ImageTransport> it_;
+  protected: image_transport::CameraSubscriber inputSubscriber;
+  protected: image_transport::CameraPublisher outputPublisher;
+
+  protected: filters::FilterChain<erdc_filter_msgs::ImageAndInfo> filterChain;
+  protected: erdc_filter_msgs::ImageAndInfo msg;
+
+  protected: typedef ros::message_traits::DataType<erdc_filter_msgs::ImageAndInfo> DataType;
+
+  public: FilterChainBase()
+    : filterChain(std::string(DataType::value()).replace(std::string(DataType::value()).find('/'), 1, "::"))
+  {
+  }
+
+  public: virtual ~FilterChainBase() = default;
+
+  protected: virtual void initFilters(
+    const std::string& filterChainNamespace, ros::NodeHandle filterNodeHandle, ros::NodeHandle topicNodeHandle,
+    const bool useSharedPtrMessages, const size_t inputQueueSize, const size_t outputQueueSize)
+  {
+    if (!this->filterChain.configure(filterChainNamespace, filterNodeHandle))
+    {
+      ROS_ERROR_STREAM("Configuration of filter chain for "
+        << DataType::value() << " is invalid, the chain will not be run.");
+      throw std::runtime_error("Filter configuration error");
+    }
+
+    ROS_INFO_STREAM("Configured filter chain of type " << DataType::value() <<
+      " from namespace " << filterNodeHandle.getNamespace() << "/" << filterChainNamespace);
+
+    it_.reset(new image_transport::ImageTransport(topicNodeHandle));
+    this->outputPublisher = it_->advertiseCamera("output/image", outputQueueSize);
+    // if (useSharedPtrMessages)
+      this->inputSubscriber = it_->subscribeCamera("input", inputQueueSize, &FilterChainBase::callbackShared, this);
+    // else
+    //   this->inputSubscriber = it_->subscribeCamera("input", inputQueueSize, &FilterChainBase::callbackReference, this);
+
+  }
+
+  protected: virtual void callbackShared(const sensor_msgs::Image::ConstPtr& imageIn, const sensor_msgs::CameraInfo::ConstPtr& infoIn)
+  {
+    erdc_filter_msgs::ImageAndInfo::Ptr msgIn(new erdc_filter_msgs::ImageAndInfo);
+    msgIn->header = imageIn->header;
+    msgIn->image = *imageIn;
+    msgIn->info = *infoIn;
+    erdc_filter_msgs::ImageAndInfo::Ptr msgOut(new erdc_filter_msgs::ImageAndInfo);
+    if (this->filter(*msgIn, *msgOut))
+      this->outputPublisher.publish(msgOut->image, msgOut->info);
+  }
+
+  // protected: virtual void callbackReference(const sensor_msgs::Image& imageIn, const sensor_msgs::CameraInfo& infoIn)
+  // {
+  //   sensor_msgs::Image image(imageIn);
+  //   sensor_msgs::CameraInfo info(infoIn);
+  //   erdc_filter_msgs::ImageAndInfo msgIn;
+  //   msgIn.image = image;
+  //   msgIn.info = info;
+  //   if (this->filter(msgIn, this->msg))
+  //     this->outputPublisher.publish(this->msg.image, this->msg.info);
+  // }
+
+  protected: virtual bool filter(const erdc_filter_msgs::ImageAndInfo& msgIn, erdc_filter_msgs::ImageAndInfo& msgOut)
+  {
+    ros::WallTime start = ros::WallTime::now();
+    if (!this->filterChain.update(msgIn, msgOut))
+    {
+      ROS_ERROR_THROTTLE(1, "Filtering data from time %i.%i failed.",
+        msgIn.image.header.stamp.sec, msgIn.image.header.stamp.nsec);
+      return false;
+    }
+    ROS_DEBUG_STREAM("Filtering took " << (ros::WallTime::now() - start).toSec() << " s.");
+    return true;
+  }
+
 };
 
 }

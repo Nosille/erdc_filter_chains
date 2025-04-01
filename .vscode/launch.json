@@ -8,7 +8,7 @@
         {
             "name": "ROS: Launch",
             "request": "launch",
-            "target": "/home/ripper/robotics/erdc_common_ws/src/erdc_pkgs/filter_library/pointcloud2_filters/examples/example.launch",
+            "target": "/home/ripper/robotics/erdc_common_ws/src/erdc_pkgs/filter_library/image_filters/examples/example.launch",
             "launch": [
                 "rviz",
                 "gz",
@@ -16,7 +16,7 @@
                 "gzserver"
             ],
             "type": "ros",
-            "arguments": ["type:='DeskewImu'"]
+            "arguments": ["type:='Rectify'"]
         }
     ]
 }

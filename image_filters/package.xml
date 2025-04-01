@@ -1,0 +1,63 @@
+<package>
+  <name>erdc_image_and_info_filters</name>
+  <description>
+    Assorted filters designed to operate on image topics.
+  </description>
+  <version>1.9.0</version>
+  <maintainer email="charles.c.ellison@erdc.dren.mil">Charles Ellison</maintainer>
+  <author>Charles Ellison</author>
+  <license>BSD</license>
+
+  <buildtool_depend>catkin</buildtool_depend>
+
+  <build_depend>dynamic_reconfigure</build_depend>
+  <build_depend>erdc_filter_msgs</build_depend>
+  <build_depend>roscpp</build_depend>
+  <build_depend>tf</build_depend>
+  <build_depend>filters</build_depend>
+  <build_depend>message_filters</build_depend>
+  <build_depend>pluginlib</build_depend>
+  <build_depend>rostest</build_depend>
+  <build_depend>angles</build_depend>
+  <build_depend>nodelet</build_depend>
+
+  <build_depend>tf2_ros</build_depend>
+  <build_depend>tf2_eigen</build_depend>
+  <build_depend>tf2_sensor_msgs</build_depend>
+  <build_depend>tf2_geometry_msgs</build_depend>
+
+  <build_depend>pcl_ros</build_depend>
+  <build_depend>pcl_conversions</build_depend>
+
+  <build_depend>cv_bridge</build_depend>
+
+  <build_depend>erdc_filter_chains</build_depend>
+
+  <run_depend>dynamic_reconfigure</run_depend>
+  <run_depend>erdc_filter_msgs</run_depend>
+  <run_depend>nav_msgs</run_depend>
+  <run_depend>roscpp</run_depend>
+  <run_depend>filters</run_depend>
+  <run_depend>message_filters</run_depend>
+  <run_depend>pluginlib</run_depend>
+  <run_depend>angles</run_depend>
+  <run_depend>nodelet</run_depend>
+
+  <run_depend>tf2_ros</run_depend>
+  <run_depend>tf2_eigen</run_depend>
+  <run_depend>tf2_sensor_msgs</run_depend>
+  <run_depend>tf2_geometry_msgs</run_depend>
+
+  <run_depend>pcl_ros</run_depend>
+  <run_depend>pcl_conversions</run_depend>
+
+  <run_depend>cv_bridge</run_depend>
+
+  <run_depend>erdc_filter_chains</run_depend>
+
+
+  <export>
+    <filters plugin="${prefix}/image_filters_plugins.xml"/>
+    <!-- <nodelet plugin="${prefix}/nodelets.xml"/> -->
+  </export>
+</package>

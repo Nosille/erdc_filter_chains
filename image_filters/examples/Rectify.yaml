@@ -1,0 +1,9 @@
+
+output_queue_size: 100
+image_and_info_filter_chain:
+- name: rectify
+  type: erdc_image_and_info_filters/Rectify
+  params:
+    width: 0
+    height: 0
+    alpha: 0

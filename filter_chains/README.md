@@ -15,6 +15,7 @@ The namespaces from which the filters load are the following:
 |--------------|-----------|--------------|
 | CompressedImage | `~image_filter_chain` | `erdc_filter_chains/compressedimage_filter_chain` |
 | Image | `~image_filter_chain` | `erdc_filter_chains/image_filter_chain` |
+| ImageAndInfo | `~image_and_info_filter_chain` | `erdc_filter_chains/imageandinfo_filter_chain` |
 | Imu | `~imu_filter_chain` | `erdc_filter_chains/imu_filter_chain` |
 | Joy | `~joy_filter_chain` | `erdc_filter_chains/joy_filter_chain` |
 | LaserScan | `~laserscan_filter_chain` | `erdc_filter_chains/laserscan_filter_chain` |

@@ -1,0 +1,8 @@
+
+output_queue_size: 100
+image_and_info_filter_chain:
+- name: resize
+  type: erdc_image_and_info_filters/Resize
+  params:
+    width: 800
+    height: 600

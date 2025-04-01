@@ -7,12 +7,13 @@ find_package(catkin REQUIRED COMPONENTS
   filters
   nodelet
   roscpp
-  sensor_msgs
+  erdc_filter_msgs
+  image_transport
 )
 
 catkin_package(
   INCLUDE_DIRS include
-  CATKIN_DEPENDS filters nodelet roscpp sensor_msgs
+  CATKIN_DEPENDS filters nodelet roscpp erdc_filter_msgs image_transport
 )
 
 include_directories(include ${catkin_INCLUDE_DIRS})
@@ -20,6 +21,7 @@ include_directories(include ${catkin_INCLUDE_DIRS})
 set(types
   CompressedImage
   Image
+  ImageAndInfo
   Imu
   Joy
   LaserScan

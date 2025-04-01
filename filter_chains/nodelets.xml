@@ -12,6 +12,13 @@
     </description>
   </class>
 </library>
+<library path="lib/lib_image_and_info_nodelet">
+  <class name="erdc_filter_chains/image_and_info" type="erdc_filter_chains::ImageAndInfoFilterChainNodelet" base_class_type="nodelet::Nodelet">
+    <description>
+      Nodelet running a Image and Info filter chain.
+    </description>
+  </class>
+</library>
 <library path="lib/lib_imu_nodelet">
   <class name="erdc_filter_chains/imu" type="erdc_filter_chains::ImuFilterChainNodelet" base_class_type="nodelet::Nodelet">
     <description>
