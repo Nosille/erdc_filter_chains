@@ -156,6 +156,7 @@ namespace erdc_pointcloud2_filters
              *z = point[2];
              *time = 0.0;
               
+              // Is this necessary?  Everything is pointers...
               std::memcpy(&output_msg.data[point_index + offset["x"]], x, sizeof(float));
               std::memcpy(&output_msg.data[point_index + offset["y"]], y, sizeof(float));
               std::memcpy(&output_msg.data[point_index + offset["z"]], z, sizeof(float));
